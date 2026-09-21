@@ -11,6 +11,14 @@ export type Resultado = { ok: true } | { ok: false; erro: string };
 const ok: Resultado = { ok: true };
 const falha = (erro: string): Resultado => ({ ok: false, erro });
 
+/** A mensagem do Postgres carrega nome de tabela, de coluna e de constraint —
+ * material de reconhecimento para quem sonda o sistema. O usuário recebe texto
+ * genérico e o original fica no log do servidor. */
+function falhaDoBanco(error: { message: string }, acao: string): Resultado {
+  console.error(`Falha ao ${acao}:`, error.message);
+  return falha('Não foi possível salvar agora. Tente novamente.');
+}
+
 /** O loja_id sempre vem da sessão, nunca do payload do cliente.
  * O WITH CHECK do RLS já barraria um id forjado, mas não depender disso
  * mantém a garantia em dois lugares. */
@@ -44,7 +52,7 @@ export async function salvarContato(contato: Contact): Promise<Resultado> {
   // caminho. Se o id pertencer a outra loja, o RLS bloqueia e nada acontece.
   const { error } = await supabase.from('contatos').upsert({ ...linha, id: contato.id });
 
-  if (error) return falha(error.message);
+  if (error) return falhaDoBanco(error, 'salvar o contato');
   atualizarPainel();
   return ok;
 }
@@ -52,7 +60,7 @@ export async function salvarContato(contato: Contact): Promise<Resultado> {
 export async function moverContato(id: string, etapa: string): Promise<Resultado> {
   const { supabase } = await contexto();
   const { error } = await supabase.from('contatos').update({ etapa }).eq('id', id);
-  if (error) return falha(error.message);
+  if (error) return falhaDoBanco(error, 'mover o contato');
   atualizarPainel();
   return ok;
 }
@@ -60,7 +68,7 @@ export async function moverContato(id: string, etapa: string): Promise<Resultado
 export async function removerContato(id: string): Promise<Resultado> {
   const { supabase } = await contexto();
   const { error } = await supabase.from('contatos').delete().eq('id', id);
-  if (error) return falha(error.message);
+  if (error) return falhaDoBanco(error, 'remover o contato');
   atualizarPainel();
   return ok;
 }
@@ -80,7 +88,7 @@ export async function salvarRegistro(colecao: Colecao, entrada: Entry): Promise<
 
   const { error } = await supabase.from('registros').upsert({ ...linha, id: entrada.id });
 
-  if (error) return falha(error.message);
+  if (error) return falhaDoBanco(error, 'salvar o registro');
   atualizarPainel();
   return ok;
 }
@@ -88,7 +96,7 @@ export async function salvarRegistro(colecao: Colecao, entrada: Entry): Promise<
 export async function removerRegistro(id: string): Promise<Resultado> {
   const { supabase } = await contexto();
   const { error } = await supabase.from('registros').delete().eq('id', id);
-  if (error) return falha(error.message);
+  if (error) return falhaDoBanco(error, 'remover o registro');
   atualizarPainel();
   return ok;
 }
@@ -104,7 +112,7 @@ export async function enviarMensagem(contatoId: string, conteudo: string): Promi
     conteudo: conteudo.trim(),
   });
 
-  if (error) return falha(error.message);
+  if (error) return falhaDoBanco(error, 'enviar a mensagem');
   atualizarPainel();
   return ok;
 }
@@ -122,7 +130,7 @@ export async function salvarAgente(agente: Agent): Promise<Resultado> {
     ativo: agente.enabled,
   }).eq('loja_id', loja.id);
 
-  if (error) return falha(error.message);
+  if (error) return falhaDoBanco(error, 'salvar o agente');
   atualizarPainel();
   return ok;
 }
@@ -135,7 +143,7 @@ export async function salvarConfiguracoes(nome: string, email: string, timezone:
     .update({ nome: nome.trim(), email, timezone })
     .eq('id', loja.id);
 
-  if (error) return falha(error.message);
+  if (error) return falhaDoBanco(error, 'salvar as configurações');
   atualizarPainel();
   return ok;
 }
@@ -146,7 +154,7 @@ export async function salvarConexao(url: string, instancia: string): Promise<Res
     .update({ evolution_url: url, instancia })
     .eq('loja_id', loja.id);
 
-  if (error) return falha(error.message);
+  if (error) return falhaDoBanco(error, 'salvar a conexão');
   atualizarPainel();
   return ok;
 }

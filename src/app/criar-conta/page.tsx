@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import Link from 'next/link';
 import { AuthForm } from '@/components/auth-form';
 import { criarConta } from '@/lib/acoes/auth';
@@ -6,7 +7,10 @@ import '../auth.css';
 
 export const metadata: Metadata = { title: 'Criar conta | ZLO AutoGrowth', robots: { index: false, follow: false } };
 
-export default function CriarContaPage() {
+// A CSP usa nonce, e o nonce só existe quando há requisição. Sem isto o
+// Next geraria esta página no build e o navegador bloquearia os scripts dela.
+export default async function CriarContaPage() {
+  await connection();
   return (
     <AuthForm
       acao={criarConta}
