@@ -1,0 +1,26 @@
+export const navigation = [
+  { label: 'WORKSPACE', items: [{ id: 'inicio', label: 'Início', icon: 'home' }, { id: 'memoria', label: 'Memória', icon: 'database' }, { id: 'assistente', label: 'Assistente ZLO', icon: 'sparkles' }, { id: 'agentes', label: 'Agentes de IA', icon: 'bot' }] },
+  { label: 'OPERAÇÃO', items: [{ id: 'atendimento', label: 'Atendimento', icon: 'message' }, { id: 'pipeline', label: 'Pipeline CRM', icon: 'kanban' }, { id: 'contatos', label: 'Contatos', icon: 'users' }, { id: 'agenda', label: 'Agenda', icon: 'calendar' }, { id: 'configuracoes', label: 'Configurações', icon: 'settings' }] },
+  { label: 'MARKETING', items: [{ id: 'planejador', label: 'Planejador social', icon: 'send' }, { id: 'calendario', label: 'Calendário', icon: 'calendar' }] },
+  { label: 'GESTÃO', items: [{ id: 'conexoes', label: 'Conexões', icon: 'plug' }, { id: 'equipes', label: 'Equipes', icon: 'team' }, { id: 'plano', label: 'Plano e uso', icon: 'chart' }] },
+];
+export const stages = ['Novo lead', 'Em atendimento', 'Qualificado', 'Visita agendada', 'Negociação', 'Venda concluída', 'Perdido'];
+export type Contact = { id: string; name: string; phone: string; vehicle: string; value: number; source: string; stage: string; owner: string; notes: string };
+export type Entry = { id: string; title: string; content: string; date: string; type: string };
+export type Agent = { name: string; store: string; tone: string; instructions: string; greeting: string; handoff: string; hours: string; enabled: boolean };
+export type State = { contacts: Contact[]; memories: Entry[]; events: Entry[]; posts: Entry[]; team: Entry[]; messages: Record<string, string[]>; agent: Agent; settings: { store: string; email: string; timezone: string }; evolution: { url: string; instance: string } };
+export const initialState: State = {
+  contacts: [
+    { id: '1', name: 'Marcos Costa', phone: '(11) 99999-0101', vehicle: 'Jeep Compass 2023', value: 148900, source: 'Meta Ads', stage: stages[0], owner: 'Pedro', notes: 'Busca SUV para a família. Tem veículo na troca.' },
+    { id: '2', name: 'Ana Souza', phone: '(11) 99999-0102', vehicle: 'Volkswagen T-Cross 2024', value: 129900, source: 'Instagram', stage: stages[1], owner: 'Juliana', notes: 'Prefere atendimento no período da tarde.' },
+    { id: '3', name: 'Rafael Alves', phone: '(11) 99999-0103', vehicle: 'Toyota Corolla 2022', value: 119900, source: 'WhatsApp', stage: stages[2], owner: 'Pedro', notes: 'Interessado em financiamento.' },
+    { id: '4', name: 'Lucas Freitas', phone: '(11) 99999-0104', vehicle: 'Chevrolet S10 2023', value: 209900, source: 'Meta Ads', stage: stages[3], owner: 'Juliana', notes: 'Confirmar test-drive antes da visita.' },
+    { id: '5', name: 'João Pedro', phone: '(11) 99999-0105', vehicle: 'Honda HR-V 2023', value: 154900, source: 'WhatsApp', stage: stages[4], owner: 'Pedro', notes: 'Aguardando avaliação do veículo de troca.' },
+    { id: '6', name: 'Carla Mendes', phone: '(11) 99999-0106', vehicle: 'Fiat Pulse 2023', value: 99900, source: 'Instagram', stage: stages[5], owner: 'Juliana', notes: 'Venda demonstrativa concluída.' },
+  ],
+  memories: [{ id: 'm1', title: 'Sobre a loja', content: 'Atendemos clientes interessados em veículos seminovos. Confirme disponibilidade, valores e condições com a equipe comercial.', date: '', type: 'Empresa' }, { id: 'm2', title: 'Diretrizes de atendimento', content: 'Pergunte o nome, o veículo de interesse e se há um carro na troca. Nunca prometa aprovação de crédito ou descontos sem confirmação.', date: '', type: 'Atendimento' }],
+  events: [], posts: [], team: [{ id: 't1', title: 'Pedro', content: 'pedro@example.com', date: '', type: 'Vendedor' }, { id: 't2', title: 'Juliana', content: 'juliana@example.com', date: '', type: 'Gestor' }], messages: {},
+  agent: { name: 'ZLO Assist', store: 'Minha loja', tone: 'Consultivo e acolhedor', greeting: 'Olá! Sou o assistente virtual da loja. Como posso ajudar você a encontrar seu próximo carro?', instructions: 'Qualifique o interesse pelo veículo, orçamento e possibilidade de troca. Consulte a memória da loja. Não invente preços, estoque ou condições de financiamento.', handoff: 'Transferir quando o cliente solicitar uma pessoa, negociar valores ou apresentar uma reclamação.', hours: '24 horas', enabled: false },
+  settings: { store: 'Minha loja', email: '', timezone: 'America/Sao_Paulo' }, evolution: { url: '', instance: '' },
+};
+export const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });

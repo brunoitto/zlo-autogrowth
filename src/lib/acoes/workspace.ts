@@ -1,0 +1,152 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { clienteServidor } from '@/lib/supabase/server';
+import { exigirLoja } from '@/lib/sessao';
+import type { Agent, Contact, Entry } from '@/components/workspace/data';
+
+export type Colecao = 'memoria' | 'evento' | 'post' | 'equipe';
+export type Resultado = { ok: true } | { ok: false; erro: string };
+
+const ok: Resultado = { ok: true };
+const falha = (erro: string): Resultado => ({ ok: false, erro });
+
+/** O loja_id sempre vem da sessão, nunca do payload do cliente.
+ * O WITH CHECK do RLS já barraria um id forjado, mas não depender disso
+ * mantém a garantia em dois lugares. */
+async function contexto() {
+  const loja = await exigirLoja();
+  const supabase = await clienteServidor();
+  return { loja, supabase };
+}
+
+function atualizarPainel() {
+  revalidatePath('/dashboard', 'layout');
+}
+
+export async function salvarContato(contato: Contact): Promise<Resultado> {
+  const { loja, supabase } = await contexto();
+  if (contato.name.trim().length < 2) return falha('Informe o nome do contato.');
+
+  const linha = {
+    loja_id: loja.id,
+    nome: contato.name.trim(),
+    telefone: contato.phone,
+    veiculo: contato.vehicle,
+    valor: Number.isFinite(contato.value) ? contato.value : 0,
+    origem: contato.source,
+    etapa: contato.stage,
+    responsavel: contato.owner,
+    notas: contato.notes,
+  };
+
+  // O cliente gera o UUID, então upsert cobre criação e edição no mesmo
+  // caminho. Se o id pertencer a outra loja, o RLS bloqueia e nada acontece.
+  const { error } = await supabase.from('contatos').upsert({ ...linha, id: contato.id });
+
+  if (error) return falha(error.message);
+  atualizarPainel();
+  return ok;
+}
+
+export async function moverContato(id: string, etapa: string): Promise<Resultado> {
+  const { supabase } = await contexto();
+  const { error } = await supabase.from('contatos').update({ etapa }).eq('id', id);
+  if (error) return falha(error.message);
+  atualizarPainel();
+  return ok;
+}
+
+export async function removerContato(id: string): Promise<Resultado> {
+  const { supabase } = await contexto();
+  const { error } = await supabase.from('contatos').delete().eq('id', id);
+  if (error) return falha(error.message);
+  atualizarPainel();
+  return ok;
+}
+
+export async function salvarRegistro(colecao: Colecao, entrada: Entry): Promise<Resultado> {
+  const { loja, supabase } = await contexto();
+  if (!entrada.title.trim()) return falha('Informe um título.');
+
+  const linha = {
+    loja_id: loja.id,
+    colecao,
+    titulo: entrada.title.trim(),
+    conteudo: entrada.content,
+    data: entrada.date || null,
+    tipo: entrada.type,
+  };
+
+  const { error } = await supabase.from('registros').upsert({ ...linha, id: entrada.id });
+
+  if (error) return falha(error.message);
+  atualizarPainel();
+  return ok;
+}
+
+export async function removerRegistro(id: string): Promise<Resultado> {
+  const { supabase } = await contexto();
+  const { error } = await supabase.from('registros').delete().eq('id', id);
+  if (error) return falha(error.message);
+  atualizarPainel();
+  return ok;
+}
+
+export async function enviarMensagem(contatoId: string, conteudo: string): Promise<Resultado> {
+  const { loja, supabase } = await contexto();
+  if (!conteudo.trim()) return falha('Mensagem vazia.');
+
+  const { error } = await supabase.from('mensagens').insert({
+    loja_id: loja.id,
+    contato_id: contatoId,
+    autor: 'loja',
+    conteudo: conteudo.trim(),
+  });
+
+  if (error) return falha(error.message);
+  atualizarPainel();
+  return ok;
+}
+
+export async function salvarAgente(agente: Agent): Promise<Resultado> {
+  const { loja, supabase } = await contexto();
+  const { error } = await supabase.from('agentes').update({
+    nome: agente.name,
+    loja_nome: agente.store,
+    tom: agente.tone,
+    instrucoes: agente.instructions,
+    saudacao: agente.greeting,
+    transferencia: agente.handoff,
+    horarios: agente.hours,
+    ativo: agente.enabled,
+  }).eq('loja_id', loja.id);
+
+  if (error) return falha(error.message);
+  atualizarPainel();
+  return ok;
+}
+
+export async function salvarConfiguracoes(nome: string, email: string, timezone: string): Promise<Resultado> {
+  const { loja, supabase } = await contexto();
+  if (nome.trim().length < 2) return falha('Informe o nome da loja.');
+
+  const { error } = await supabase.from('lojas')
+    .update({ nome: nome.trim(), email, timezone })
+    .eq('id', loja.id);
+
+  if (error) return falha(error.message);
+  atualizarPainel();
+  return ok;
+}
+
+export async function salvarConexao(url: string, instancia: string): Promise<Resultado> {
+  const { loja, supabase } = await contexto();
+  const { error } = await supabase.from('conexoes')
+    .update({ evolution_url: url, instancia })
+    .eq('loja_id', loja.id);
+
+  if (error) return falha(error.message);
+  atualizarPainel();
+  return ok;
+}
