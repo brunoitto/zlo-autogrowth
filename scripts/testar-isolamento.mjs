@@ -20,7 +20,7 @@ const marca = Date.now();
 // usuários do teste.
 const ADMIN = JSON.parse(execFileSync('supabase',
   ['projects', 'api-keys', '--project-ref', 'gdwswgrdowdzwqlyltkq', '-o', 'json'],
-  { cwd: '/Users/brunoito/Documents/GrupoZLO_AutoGrowth', encoding: 'utf8' },
+  { cwd: process.cwd(), encoding: 'utf8' },
 )).find(k => k.name === 'service_role').api_key;
 
 const admin = createClient(URL, ADMIN, { auth: { autoRefreshToken: false, persistSession: false } });

@@ -47,8 +47,11 @@ export type Database = {
           instrucoes: string
           loja_id: string
           loja_nome: string
+          model: string
           nome: string
+          provider: string
           saudacao: string
+          temperature: number
           tom: string
           transferencia: string
         }
@@ -59,8 +62,11 @@ export type Database = {
           instrucoes?: string
           loja_id: string
           loja_nome?: string
+          model?: string
           nome?: string
+          provider?: string
           saudacao?: string
+          temperature?: number
           tom?: string
           transferencia?: string
         }
@@ -71,8 +77,11 @@ export type Database = {
           instrucoes?: string
           loja_id?: string
           loja_nome?: string
+          model?: string
           nome?: string
+          provider?: string
           saudacao?: string
+          temperature?: number
           tom?: string
           transferencia?: string
         }
@@ -90,7 +99,7 @@ export type Database = {
         Row: {
           atualizado_em: string
           conectado_em: string | null
-          instancia: string
+          instancia: string | null
           loja_id: string
           numero: string
           status: string
@@ -98,6 +107,7 @@ export type Database = {
         Insert: {
           atualizado_em?: string
           conectado_em?: string | null
+          instancia?: string | null
           loja_id: string
           numero?: string
           status?: string
@@ -105,6 +115,8 @@ export type Database = {
         Update: {
           atualizado_em?: string
           conectado_em?: string | null
+          instancia?: string | null
+          loja_id?: string
           numero?: string
           status?: string
         }
@@ -257,24 +269,33 @@ export type Database = {
           contato_id: string
           conteudo: string
           criada_em: string
+          external_message_id: string | null
           id: string
           loja_id: string
+          status: string
+          tentativas: number
         }
         Insert: {
           autor?: string
           contato_id: string
           conteudo: string
           criada_em?: string
+          external_message_id?: string | null
           id?: string
           loja_id: string
+          status?: string
+          tentativas?: number
         }
         Update: {
           autor?: string
           contato_id?: string
           conteudo?: string
           criada_em?: string
+          external_message_id?: string | null
           id?: string
           loja_id?: string
+          status?: string
+          tentativas?: number
         }
         Relationships: [
           {
@@ -347,6 +368,26 @@ export type Database = {
         Returns: string
       }
       lojas_do_usuario: { Args: never; Returns: string[] }
+      registrar_mensagem_whatsapp: {
+        Args: {
+          p_conteudo: string
+          p_external_id: string
+          p_from_me?: boolean
+          p_instancia: string
+          p_push_name?: string
+          p_telefone: string
+        }
+        Returns: {
+          contato_id: string
+          loja_id: string
+          mensagem_id: string
+          precisa_ia: boolean
+        }[]
+      }
+      tem_papel: {
+        Args: { p_loja: string; p_papeis: string[] }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

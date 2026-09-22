@@ -18,6 +18,7 @@ const rotas = {
   qr: '/instance/qr',
   status: '/instance/status',
   logout: '/instance/logout',
+  enviarTexto: '/send/text',
 };
 
 type Config = { url: string; chaveGlobal: string; segredo: string; webhook: string };
@@ -191,4 +192,24 @@ export async function encerrarSessao(lojaId: string) {
 export function numeroDoJid(jid: string | undefined) {
   if (!jid) return '';
   return jid.split('@')[0].split(':')[0];
+}
+
+/** Grupo é '...@g.us', contato de verdade é '...@s.whatsapp.net'. O webhook
+ * do estágio atual só atende cliente 1:1 — mensagem de grupo é descartada
+ * antes de chegar ao banco. */
+export function ehGrupo(jid: string | undefined) {
+  return Boolean(jid?.endsWith('@g.us'));
+}
+
+/** Manda uma mensagem de texto pela instância da loja. Usado pela IA para
+ * responder e por qualquer envio manual futuro. */
+export async function enviarTexto(lojaId: string, numero: string, texto: string) {
+  const cfg = config();
+  if (!cfg) return { ok: false as const, erro: 'nao_configurado' };
+
+  return chamar<{ id?: string }>(rotas.enviarTexto, {
+    metodo: 'POST',
+    apikey: tokenDaInstancia(lojaId, cfg.segredo),
+    corpo: { number: numero, text: texto },
+  });
 }
