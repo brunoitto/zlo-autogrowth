@@ -1,8 +1,13 @@
 import { clienteServidor } from './supabase/server';
-import type { Contact, Entry, State } from '@/components/workspace/data';
+import type { Conexao, Contact, Entry, State } from '@/components/workspace/data';
 import type { Loja } from './sessao';
 
 type LinhaRegistro = { id: string; colecao: string; titulo: string; conteudo: string; data: string | null; tipo: string };
+
+/** O check da coluna já restringe os valores no banco, mas o tipo gerado do
+ * Supabase devolve `string`. Reduzir aqui evita espalhar cast pela tela. */
+const paraStatus = (valor: string | undefined): Conexao['status'] =>
+  valor === 'conectado' || valor === 'aguardando_qr' ? valor : 'desconectado';
 
 const paraEntrada = (linha: LinhaRegistro): Entry => ({
   id: linha.id,
@@ -60,6 +65,10 @@ export async function carregarWorkspace(loja: Loja): Promise<State> {
       enabled: agente.data?.ativo ?? false,
     },
     settings: { store: loja.nome, email: loja.email ?? '', timezone: loja.timezone },
-    evolution: { url: conexao.data?.evolution_url ?? '', instance: conexao.data?.instancia ?? '' },
+    evolution: {
+      instance: conexao.data?.instancia ?? '',
+      status: paraStatus(conexao.data?.status),
+      numero: conexao.data?.numero ?? '',
+    },
   };
 }

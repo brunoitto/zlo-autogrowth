@@ -89,21 +89,24 @@ export type Database = {
       conexoes: {
         Row: {
           atualizado_em: string
-          evolution_url: string
+          conectado_em: string | null
           instancia: string
           loja_id: string
+          numero: string
+          status: string
         }
         Insert: {
           atualizado_em?: string
-          evolution_url?: string
-          instancia?: string
+          conectado_em?: string | null
           loja_id: string
+          numero?: string
+          status?: string
         }
         Update: {
           atualizado_em?: string
-          evolution_url?: string
-          instancia?: string
-          loja_id?: string
+          conectado_em?: string | null
+          numero?: string
+          status?: string
         }
         Relationships: [
           {

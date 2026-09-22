@@ -147,14 +147,3 @@ export async function salvarConfiguracoes(nome: string, email: string, timezone:
   atualizarPainel();
   return ok;
 }
-
-export async function salvarConexao(url: string, instancia: string): Promise<Resultado> {
-  const { loja, supabase } = await contexto();
-  const { error } = await supabase.from('conexoes')
-    .update({ evolution_url: url, instancia })
-    .eq('loja_id', loja.id);
-
-  if (error) return falhaDoBanco(error, 'salvar a conexão');
-  atualizarPainel();
-  return ok;
-}
