@@ -28,7 +28,8 @@ function politicaDeSeguranca(nonce: string) {
     // Os atributos style={{…}} do React caem em style-src-attr. Liberar aqui
     // não permite carregar folha de estilo externa, só atributo inline.
     `style-src-attr 'unsafe-inline'`,
-    `img-src 'self' blob: data:`,
+    // Fotos do estoque vêm do Storage público do Supabase.
+    `img-src 'self' blob: data:${supabase ? ` ${supabase}` : ''}`,
     // As fontes são servidas do próprio domínio pelo @fontsource-variable.
     `font-src 'self'`,
     `connect-src 'self'${supabase ? ` ${supabase} ${supabase.replace('https://', 'wss://')}` : ''}`,
@@ -88,7 +89,7 @@ export async function proxy(request: NextRequest) {
     return resposta;
   };
 
-  if (!user && pathname.startsWith('/dashboard')) {
+  if (!user && (pathname.startsWith('/dashboard') || pathname.startsWith('/admin'))) {
     const destino = request.nextUrl.clone();
     destino.pathname = '/entrar';
     destino.searchParams.set('proximo', pathname);

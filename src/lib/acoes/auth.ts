@@ -29,6 +29,10 @@ export async function entrar(_anterior: EstadoForm, form: FormData): Promise<Est
   const supabase = await clienteServidor();
   const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
 
+  // O Supabase só responde "e-mail não confirmado" depois de conferir a
+  // senha, então dizer isso não revela a existência da conta para quem não
+  // tem a senha — e evita que o usuário ache que errou a senha.
+  if (error?.code === 'email_not_confirmed') return { erro: 'Confirme seu e-mail pelo link que enviamos antes de entrar.' };
   // Mensagem genérica de propósito: dizer "e-mail não existe" permite
   // descobrir quem tem conta no sistema.
   if (error) return { erro: 'E-mail ou senha incorretos.' };

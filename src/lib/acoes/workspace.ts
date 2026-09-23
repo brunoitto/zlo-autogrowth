@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { clienteServidor } from '@/lib/supabase/server';
 import { exigirLoja } from '@/lib/sessao';
-import type { Agent, Contact, Entry } from '@/components/workspace/data';
+import { MAX_FOTOS, fuels, transmissions, vehicleStatus, type Agent, type Contact, type Entry, type Vehicle } from '@/components/workspace/data';
 
 export type Colecao = 'memoria' | 'evento' | 'post' | 'equipe';
 export type Resultado = { ok: true } | { ok: false; erro: string };
@@ -73,6 +73,84 @@ export async function removerContato(id: string): Promise<Resultado> {
   return ok;
 }
 
+export async function salvarVeiculo(veiculo: Vehicle): Promise<Resultado> {
+  const { loja, supabase } = await contexto();
+  const marca = veiculo.brand.trim();
+  const modelo = veiculo.model.trim();
+  const placa = veiculo.plate.replace(/[^a-z0-9]/gi, '').toUpperCase();
+  const ano = Math.trunc(veiculo.yearMade);
+
+  // As mesmas regras estão nos checks da tabela; repetir aqui troca o erro
+  // genérico do banco por uma mensagem que o lojista entende.
+  if (!marca || !modelo) return falha('Informe marca e modelo.');
+  if (!(ano >= 1950 && ano <= 2100)) return falha('Ano de fabricação inválido.');
+  if (veiculo.yearModel !== ano && veiculo.yearModel !== ano + 1) return falha('O ano-modelo deve ser o de fabricação ou o seguinte.');
+  if (!(Number.isFinite(veiculo.km) && veiculo.km >= 0)) return falha('Quilometragem inválida.');
+  if (!(Number.isFinite(veiculo.price) && veiculo.price >= 0)) return falha('Preço inválido.');
+  if (placa && !/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(placa)) return falha('Placa inválida. Use o formato ABC1D23 ou ABC1234.');
+  if (!(veiculo.status in vehicleStatus) || !fuels.includes(veiculo.fuel) || !transmissions.includes(veiculo.transmission)) return falha('Revise os campos do veículo.');
+
+  const pasta = `${loja.id}/${veiculo.id}/`;
+  const fotos = [...new Set(veiculo.photos)];
+  if (fotos.length > MAX_FOTOS) return falha(`Use no máximo ${MAX_FOTOS} fotos.`);
+  if (fotos.some(f => !f.startsWith(pasta) || f.includes('..'))) return falha('Foto inválida. Envie a imagem novamente.');
+
+  // Fotos que saíram da lista são apagadas do Storage depois que o banco
+  // aceitar a gravação. A lista anterior vem do banco, não do navegador.
+  const { data: anterior } = await supabase.from('veiculos').select('fotos').eq('id', veiculo.id).maybeSingle();
+
+  const { error } = await supabase.from('veiculos').upsert({
+    id: veiculo.id,
+    loja_id: loja.id,
+    marca: marca.slice(0, 60),
+    modelo: modelo.slice(0, 80),
+    versao: veiculo.version.trim().slice(0, 120),
+    ano_fabricacao: ano,
+    ano_modelo: veiculo.yearModel,
+    km: Math.round(veiculo.km),
+    preco: veiculo.price,
+    cor: veiculo.color.trim().slice(0, 40),
+    combustivel: veiculo.fuel,
+    cambio: veiculo.transmission,
+    placa,
+    status: veiculo.status,
+    descricao: veiculo.description.trim().slice(0, 4000),
+    fotos,
+  });
+
+  // 23505: índice único de placa por loja.
+  if (error?.code === '23505') return falha('Já existe um veículo com esta placa no estoque.');
+  if (error) return falhaDoBanco(error, 'salvar o veículo');
+
+  const removidas = (anterior?.fotos ?? []).filter(f => !fotos.includes(f));
+  if (removidas.length) {
+    const { error: erroStorage } = await supabase.storage.from('veiculos').remove(removidas);
+    // O veículo já foi salvo; um arquivo que sobrou no bucket não justifica
+    // mostrar erro ao lojista.
+    if (erroStorage) console.error('Falha ao apagar fotos antigas:', erroStorage.message);
+  }
+
+  atualizarPainel();
+  return ok;
+}
+
+export async function removerVeiculo(id: string): Promise<Resultado> {
+  const { loja, supabase } = await contexto();
+  const { error } = await supabase.from('veiculos').delete().eq('id', id);
+  if (error) return falhaDoBanco(error, 'remover o veículo');
+
+  // Lista a pasta em vez de confiar na coluna: pega também fotos enviadas e
+  // nunca salvas no cadastro. O RLS do Storage limita à pasta da loja.
+  const pasta = `${loja.id}/${id}`;
+  const { data: arquivos } = await supabase.storage.from('veiculos').list(pasta, { limit: 100 });
+  if (arquivos?.length) {
+    const { error: erroStorage } = await supabase.storage.from('veiculos').remove(arquivos.map(a => `${pasta}/${a.name}`));
+    if (erroStorage) console.error('Falha ao apagar fotos do veículo:', erroStorage.message);
+  }
+  atualizarPainel();
+  return ok;
+}
+
 export async function salvarRegistro(colecao: Colecao, entrada: Entry): Promise<Resultado> {
   const { loja, supabase } = await contexto();
   if (!entrada.title.trim()) return falha('Informe um título.');
@@ -119,6 +197,8 @@ export async function enviarMensagem(contatoId: string, conteudo: string): Promi
 
 export async function salvarAgente(agente: Agent): Promise<Resultado> {
   const { loja, supabase } = await contexto();
+  // O check do banco recusaria de qualquer forma; aqui a mensagem é clara.
+  if (agente.enabled && !agente.released) return falha('O agente ainda não foi liberado pela ZLO.');
   const { error } = await supabase.from('agentes').update({
     nome: agente.name,
     loja_nome: agente.store,

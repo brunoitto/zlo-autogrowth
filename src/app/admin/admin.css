@@ -1,0 +1,84 @@
+/* Painel administrativo. Reaproveita o workspace.css (prefixo ws-) e só
+   acrescenta o que é exclusivo daqui, com prefixo adm-. */
+
+.ws-tag.red{color:#e59a8a;border-color:#5a3029;background:#3a211d}
+.ws-tag.blue{color:#9dbcf0;border-color:#2f4466;background:#1d2a3f}
+.ws-page-heading h1 .ws-tag{vertical-align:middle;font-size:10px;margin-left:8px;letter-spacing:0}
+
+.adm-voltar{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#d7a186;margin-bottom:12px}
+.ws-sidebar-bottom .adm-voltar{margin:0 0 6px 4px}
+.ws-sidebar-bottom form.ws-profile{margin:0}
+.ws-sidebar-bottom form.ws-profile small{display:block;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.adm-filtros{display:flex;flex-wrap:wrap;gap:6px}
+.adm-filtros>a,.adm-filtros>button{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:6px;border:1px solid #33353c;background:#18191d;color:#a3a6b0;font-size:10px;cursor:pointer;white-space:nowrap}
+.adm-filtros>a:hover,.adm-filtros>button:hover{border-color:#515159;color:#e4e5ea}
+.adm-filtros>.selected{border-color:#6a3c2d;background:#f5653f14;color:#ff9a78}
+.adm-filtros small{font-size:9px;color:#7c7f89}
+.adm-toolbar{padding:18px 22px 0;flex-wrap:wrap}
+
+.adm-secao{margin-bottom:22px}
+.adm-secao>.ws-table-wrap,.adm-secao>.adm-toolbar+.ws-table-wrap{border-top:0}
+.adm-vazio{padding:0 22px 22px}
+.adm-alerta{color:#f08a73!important;font-weight:600}
+.ws-table td small{color:#6f727c}
+
+.adm-grade-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.adm-origem{display:flex;gap:14px;padding:18px 20px}
+.adm-marca{width:4px;border-radius:4px;flex-shrink:0}
+.adm-origem p{display:flex;align-items:center;gap:7px;color:#8f929d;font-size:10px}
+.adm-origem strong{display:block;font-size:24px;letter-spacing:-1px;font-weight:550;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+.adm-origem small{color:#7c8089;font-size:9px}
+
+/* Gráfico */
+.adm-grafico{padding:0 22px 20px}
+.adm-legenda{display:flex;gap:18px;margin-bottom:10px;font-size:10px;color:#a3a6b0}
+.adm-legenda span,.adm-tooltip span{display:flex;align-items:center;gap:7px}
+.adm-legenda i,.adm-tooltip i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.adm-grafico-area{position:relative}
+.adm-grafico-area svg{display:block;width:100%;height:auto;overflow:visible}
+.adm-grade{stroke:#24252a;stroke-width:1}
+.adm-base{stroke:#3a3b41;stroke-width:1}
+.adm-eixo{fill:#6f727c;font-size:9px;font-variant-numeric:tabular-nums}
+.adm-foco{fill:#ffffff08}
+.adm-grafico-vazio{position:absolute;inset:0 0 24px 56px;display:grid;place-items:center;color:#7c8089;font-size:11px;pointer-events:none}
+.adm-tooltip{position:absolute;top:0;transform:translateX(-50%);background:#1d1e22;border:1px solid #3a3b41;border-radius:7px;padding:10px 12px;font-size:10px;color:#c7c8cf;pointer-events:none;min-width:190px;box-shadow:0 10px 30px #0008;display:flex;flex-direction:column;gap:5px;z-index:2}
+.adm-tooltip strong{color:#efeff1;font-size:11px}
+.adm-tooltip b{margin-left:auto;padding-left:14px;font-weight:600;color:#efeff1;font-variant-numeric:tabular-nums}
+.adm-tooltip small{color:#7c8089}
+.adm-detalhes{margin-top:12px}
+.adm-detalhes summary{cursor:pointer;font-size:10px;color:#8f929c;margin-bottom:10px}
+
+/* Formulários */
+.adm-detalhe{margin-top:4px}
+.adm-coluna{display:flex;flex-direction:column;gap:24px}
+.adm-chaves{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ws-form label.adm-chave{flex-direction:row;align-items:flex-start;gap:12px;padding:14px;border:1px solid #33353c;border-radius:7px;background:#18191d;cursor:pointer}
+.ws-form label.adm-chave:has(input:checked){border-color:#335446;background:#1b2a24}
+.ws-form label.adm-chave.is-off{opacity:.55;cursor:not-allowed}
+.ws-form .adm-chave input{width:16px;height:16px;min-height:0;margin-top:2px;accent-color:#e35b35;flex-shrink:0}
+.adm-chave>span{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center}
+.adm-chave b{font-size:11px;color:#e2e5ed;font-weight:600}
+.adm-chave small{grid-column:1/-1;font-size:9px;color:#7f8591;line-height:1.6}
+.adm-rodape{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.adm-ok{font-size:11px;color:#84bea7}
+.ws-button:disabled{opacity:.6;cursor:progress}
+
+.adm-ficha{margin:0;padding:0 22px 18px}
+.adm-ficha>div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid #24252a;font-size:10px}
+.adm-ficha dt{color:#7c8089}
+.adm-ficha dd{margin:0;color:#c7c8cf;text-align:right;overflow-wrap:anywhere}
+
+.adm-modelos{padding:8px 22px 22px}
+.adm-modelo{display:grid;grid-template-columns:1.3fr 1.3fr .8fr .8fr auto auto;gap:12px;align-items:end;padding:14px 0;border-bottom:1px solid #24252a}
+.adm-modelo label{display:flex;flex-direction:column;gap:6px;font-size:9px;color:#7f8591}
+.adm-modelo input:not([type=checkbox]){width:100%;padding:9px 10px;color:#e2e5ed;background:#101216;border:1px solid #353944;border-radius:5px;font-size:11px}
+.adm-modelo input[readonly]{color:#8f929c}
+.adm-modelo label.adm-inline{flex-direction:row;align-items:center;gap:7px;padding-bottom:10px;font-size:10px;color:#a3a6b0}
+.adm-modelo>p{grid-column:1/-1}
+.adm-subtitulo{margin:22px 0 0!important;font-size:12px!important}
+
+@media(max-width:950px){
+  .adm-grade-2,.adm-chaves{grid-template-columns:1fr}
+  .adm-modelo{grid-template-columns:1fr 1fr}
+}

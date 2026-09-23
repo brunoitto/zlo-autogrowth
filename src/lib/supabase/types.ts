@@ -41,6 +41,11 @@ export type Database = {
     Tables: {
       agentes: {
         Row: {
+          liberado: boolean
+          limite_mensal_usd: number | null
+          model: string
+          provider: string
+          temperature: number
           ativo: boolean
           atualizado_em: string
           horarios: string
@@ -53,6 +58,11 @@ export type Database = {
           transferencia: string
         }
         Insert: {
+          liberado?: boolean
+          limite_mensal_usd?: number | null
+          model?: string
+          provider?: string
+          temperature?: number
           ativo?: boolean
           atualizado_em?: string
           horarios?: string
@@ -65,6 +75,11 @@ export type Database = {
           transferencia?: string
         }
         Update: {
+          liberado?: boolean
+          limite_mensal_usd?: number | null
+          model?: string
+          provider?: string
+          temperature?: number
           ativo?: boolean
           atualizado_em?: string
           horarios?: string
@@ -200,6 +215,9 @@ export type Database = {
       }
       lojas: {
         Row: {
+          ativa: boolean
+          modelo_assistente: string
+          observacoes_admin: string
           criada_em: string
           email: string | null
           id: string
@@ -207,6 +225,9 @@ export type Database = {
           timezone: string
         }
         Insert: {
+          ativa?: boolean
+          modelo_assistente?: string
+          observacoes_admin?: string
           criada_em?: string
           email?: string | null
           id?: string
@@ -214,6 +235,9 @@ export type Database = {
           timezone?: string
         }
         Update: {
+          ativa?: boolean
+          modelo_assistente?: string
+          observacoes_admin?: string
           criada_em?: string
           email?: string | null
           id?: string
@@ -253,6 +277,9 @@ export type Database = {
       }
       mensagens: {
         Row: {
+          external_message_id: string | null
+          status: string
+          tentativas: number
           autor: string
           contato_id: string
           conteudo: string
@@ -261,6 +288,9 @@ export type Database = {
           loja_id: string
         }
         Insert: {
+          external_message_id?: string | null
+          status?: string
+          tentativas?: number
           autor?: string
           contato_id: string
           conteudo: string
@@ -269,6 +299,9 @@ export type Database = {
           loja_id: string
         }
         Update: {
+          external_message_id?: string | null
+          status?: string
+          tentativas?: number
           autor?: string
           contato_id?: string
           conteudo?: string
@@ -292,6 +325,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      modelos_ia: {
+        Row: {
+          ativo: boolean
+          atualizado_em: string
+          id: string
+          nome: string
+          preco_entrada: number
+          preco_saida: number
+        }
+        Insert: {
+          ativo?: boolean
+          atualizado_em?: string
+          id: string
+          nome: string
+          preco_entrada: number
+          preco_saida: number
+        }
+        Update: {
+          ativo?: boolean
+          atualizado_em?: string
+          id?: string
+          nome?: string
+          preco_entrada?: number
+          preco_saida?: number
+        }
+        Relationships: []
       }
       registros: {
         Row: {
@@ -337,16 +397,210 @@ export type Database = {
           },
         ]
       }
+      uso_ia: {
+        Row: {
+          criado_em: string
+          custo_usd: number
+          id: string
+          loja_id: string
+          modelo: string
+          origem: string
+          tokens_entrada: number
+          tokens_saida: number
+        }
+        Insert: {
+          criado_em?: string
+          custo_usd: number
+          id?: string
+          loja_id: string
+          modelo: string
+          origem: string
+          tokens_entrada: number
+          tokens_saida: number
+        }
+        Update: {
+          criado_em?: string
+          custo_usd?: number
+          id?: string
+          loja_id?: string
+          modelo?: string
+          origem?: string
+          tokens_entrada?: number
+          tokens_saida?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uso_ia_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      veiculos: {
+        Row: {
+          ano_fabricacao: number
+          ano_modelo: number
+          atualizado_em: string
+          cambio: string
+          combustivel: string
+          cor: string
+          criado_em: string
+          descricao: string
+          fotos: string[]
+          id: string
+          km: number
+          loja_id: string
+          marca: string
+          modelo: string
+          placa: string
+          preco: number
+          status: string
+          versao: string
+        }
+        Insert: {
+          ano_fabricacao: number
+          ano_modelo: number
+          atualizado_em?: string
+          cambio?: string
+          combustivel?: string
+          cor?: string
+          criado_em?: string
+          descricao?: string
+          fotos?: string[]
+          id?: string
+          km?: number
+          loja_id: string
+          marca: string
+          modelo: string
+          placa?: string
+          preco?: number
+          status?: string
+          versao?: string
+        }
+        Update: {
+          ano_fabricacao?: number
+          ano_modelo?: number
+          atualizado_em?: string
+          cambio?: string
+          combustivel?: string
+          cor?: string
+          criado_em?: string
+          descricao?: string
+          fotos?: string[]
+          id?: string
+          km?: number
+          loja_id?: string
+          marca?: string
+          modelo?: string
+          placa?: string
+          preco?: number
+          status?: string
+          versao?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "veiculos_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      admin_definir_loja: {
+        Args: { p_ativa: boolean; p_loja: string; p_modelo_assistente: string; p_observacoes: string }
+        Returns: undefined
+      }
+      admin_loja: { Args: { p_loja: string }; Returns: Json }
+      admin_lojas: {
+        Args: { p_desde: string }
+        Returns: {
+          agente_ativo: boolean
+          agente_liberado: boolean
+          agente_modelo: string
+          ativa: boolean
+          contatos: number
+          criada_em: string
+          custo_agente: number
+          custo_assistente: number
+          dono_email: string
+          email: string
+          id: string
+          limite_mensal_usd: number | null
+          membros: number
+          nome: string
+          timezone: string
+          tokens_agente: number
+          tokens_assistente: number
+          ultimo_acesso: string | null
+          whatsapp_numero: string
+          whatsapp_status: string
+        }[]
+      }
+      admin_modelos: {
+        Args: never
+        Returns: Database["public"]["Tables"]["modelos_ia"]["Row"][]
+      }
+      admin_salvar_agente: {
+        Args: {
+          p_ativo: boolean
+          p_horarios: string
+          p_instrucoes: string
+          p_liberado: boolean
+          p_limite_mensal_usd: number | null
+          p_loja: string
+          p_loja_nome: string
+          p_modelo: string
+          p_nome: string
+          p_temperatura: number
+          p_saudacao: string
+          p_tom: string
+          p_transferencia: string
+        }
+        Returns: undefined
+      }
+      admin_salvar_modelo: {
+        Args: { p_ativo: boolean; p_id: string; p_nome: string; p_preco_entrada: number; p_preco_saida: number }
+        Returns: undefined
+      }
+      admin_uso_diario: {
+        Args: { p_desde: string; p_loja?: string }
+        Returns: { custo: number; dia: string; origem: string; tokens: number }[]
+      }
       criar_loja: {
         Args: { p_email: string; p_nome: string; p_timezone?: string }
         Returns: string
       }
+      agente_pode_responder: {
+        Args: { p_loja: string }
+        Returns: { gasto_mes: number; limite: number | null; modelo: string; motivo: string; pode: boolean; temperatura: number }[]
+      }
+      eh_admin: { Args: never; Returns: boolean }
+      fotos_do_veiculo: {
+        Args: { p_fotos: string[]; p_loja: string; p_veiculo: string }
+        Returns: boolean
+      }
+      papel_admin: { Args: never; Returns: string | null }
       lojas_do_usuario: { Args: never; Returns: string[] }
+      registrar_mensagem_whatsapp: {
+        Args: { p_conteudo: string; p_external_id: string; p_from_me?: boolean; p_instancia: string; p_push_name?: string; p_telefone: string }
+        Returns: { contato_id: string; loja_id: string; mensagem_id: string; precisa_ia: boolean }[]
+      }
+      registrar_uso_ia_servidor: {
+        Args: { p_loja: string; p_modelo: string; p_origem: string; p_tokens_entrada: number; p_tokens_saida: number }
+        Returns: undefined
+      }
+      registrar_uso_ia: {
+        Args: { p_modelo: string; p_origem: string; p_tokens_entrada: number; p_tokens_saida: number }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

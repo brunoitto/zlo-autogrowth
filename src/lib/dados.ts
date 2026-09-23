@@ -1,5 +1,5 @@
 import { clienteServidor } from './supabase/server';
-import type { Conexao, Contact, Entry, State } from '@/components/workspace/data';
+import type { Conexao, Contact, Entry, State, Vehicle, VehicleStatus } from '@/components/workspace/data';
 import type { Loja } from './sessao';
 
 type LinhaRegistro = { id: string; colecao: string; titulo: string; conteudo: string; data: string | null; tipo: string };
@@ -8,6 +8,9 @@ type LinhaRegistro = { id: string; colecao: string; titulo: string; conteudo: st
  * Supabase devolve `string`. Reduzir aqui evita espalhar cast pela tela. */
 const paraStatus = (valor: string | undefined): Conexao['status'] =>
   valor === 'conectado' || valor === 'aguardando_qr' ? valor : 'desconectado';
+
+const paraStatusVeiculo = (valor: string): VehicleStatus =>
+  valor === 'reservado' || valor === 'vendido' ? valor : 'disponivel';
 
 const paraEntrada = (linha: LinhaRegistro): Entry => ({
   id: linha.id,
@@ -23,12 +26,13 @@ const paraEntrada = (linha: LinhaRegistro): Entry => ({
 export async function carregarWorkspace(loja: Loja): Promise<State> {
   const supabase = await clienteServidor();
 
-  const [contatos, registros, mensagens, agente, conexao] = await Promise.all([
+  const [contatos, registros, mensagens, agente, conexao, veiculos] = await Promise.all([
     supabase.from('contatos').select('*').order('criado_em', { ascending: true }),
     supabase.from('registros').select('*').order('criado_em', { ascending: true }),
     supabase.from('mensagens').select('contato_id, conteudo').order('criada_em', { ascending: true }),
     supabase.from('agentes').select('*').maybeSingle(),
     supabase.from('conexoes').select('*').maybeSingle(),
+    supabase.from('veiculos').select('*').order('criado_em', { ascending: false }),
   ]);
 
   const linhas = (registros.data ?? []) as LinhaRegistro[];
@@ -38,6 +42,24 @@ export async function carregarWorkspace(loja: Loja): Promise<State> {
   for (const m of mensagens.data ?? []) (conversas[m.contato_id] ??= []).push(m.conteudo);
 
   return {
+    lojaId: loja.id,
+    vehicles: (veiculos.data ?? []).map((v): Vehicle => ({
+      id: v.id,
+      brand: v.marca,
+      model: v.modelo,
+      version: v.versao,
+      yearMade: v.ano_fabricacao,
+      yearModel: v.ano_modelo,
+      km: v.km,
+      price: Number(v.preco),
+      color: v.cor,
+      fuel: v.combustivel,
+      transmission: v.cambio,
+      plate: v.placa,
+      status: paraStatusVeiculo(v.status),
+      description: v.descricao,
+      photos: v.fotos ?? [],
+    })),
     contacts: (contatos.data ?? []).map((c): Contact => ({
       id: c.id,
       name: c.nome,
@@ -63,6 +85,7 @@ export async function carregarWorkspace(loja: Loja): Promise<State> {
       handoff: agente.data?.transferencia ?? '',
       hours: agente.data?.horarios ?? '',
       enabled: agente.data?.ativo ?? false,
+      released: agente.data?.liberado ?? false,
     },
     settings: { store: loja.nome, email: loja.email ?? '', timezone: loja.timezone },
     evolution: {

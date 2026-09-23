@@ -55,6 +55,7 @@ O painel está em **`/dashboard`**, com acesso pelo menu do site. A landing page
 - Atendimento com seleção e busca de contatos e notas locais, sem envio externo.
 - Pipeline com sete etapas, inclusão, edição, exclusão e movimentação por arrastar ou seletor acessível.
 - Contatos com busca, responsável, origem, veículo e valor.
+- Estoque de veículos (tabela `veiculos`, isolada por loja): marca, modelo, versão, ano, km, preço, combustível, câmbio, cor, placa e status (disponível, reservado, vendido), com busca e filtro. Os veículos disponíveis aparecem como sugestão no campo "Veículo de interesse" das oportunidades.
 - Agenda comercial e calendário editorial navegáveis; cadastro e exclusão de registros.
 - Planejador social com conteúdo e mudança de status.
 - Configurações e exportação JSON dos dados locais.
@@ -86,6 +87,22 @@ Ponto conhecido: apagar um usuário no Supabase remove a linha em `membros`, mas
 3. Conectar provedor de IA, memória por loja, contexto de conversas e regras de transferência humana. Implementar envio por uma fila, tentativas controladas e registro de falhas. Somente ativar o agente com a conexão validada.
 4. Implementar OAuth Meta, callbacks e permissões adequadas para Instagram e Meta Ads, tokens no servidor e sincronização dos dados.
 5. Implementar agendamentos, convites e plano/uso com dados reais antes de habilitar essas ações externas.
+
+### Painel administrativo (`/admin`)
+
+Exclusivo da equipe ZLO. Mostra clientes ativos, dados de cada loja, gasto de IA (Assistente ZLO e agente de atendimento) e permite configurar e liberar o agente de cada loja.
+
+- Quem não é admin recebe 404. Sem login, vai para `/entrar`.
+- Admin é cadastrado só por SQL, no painel do Supabase:
+  ```sql
+  insert into public.admins (user_id)
+  select id from auth.users where email = 'pessoa@grupozlo.com';
+  ```
+- O acesso passa por funções `admin_*` (`SECURITY DEFINER`) que checam `eh_admin()` no banco. Não há policy de RLS "admin lê tudo": o workspace consulta tabelas sem filtro e um admin que também fosse membro de loja veria dados de todas.
+- **Liberação do agente:** o lojista só ativa o agente depois que a ZLO libera (`agentes.liberado`). Modelo e limite mensal de gasto são definidos só pelo admin. Loja suspensa não tem agente ativo — o banco recusa.
+- **Consumo de IA:** o custo é calculado no banco pela tabela `modelos_ia` (IDs do OpenRouter, editável em `/admin/modelos`) e gravado na hora; mudar preço não reescreve o histórico.
+  - Assistente ZLO (com sessão de usuário): `supabase.rpc('registrar_uso_ia', { p_origem: 'assistente', p_modelo, p_tokens_entrada, p_tokens_saida })`.
+  - Agente de atendimento (webhook na VPS, `service_role`): antes de chamar o modelo, `agente_pode_responder(p_loja)` diz se pode responder (ativo, liberado, loja ativa, abaixo do limite mensal) e devolve modelo e temperatura; depois da resposta, `registrar_uso_ia_servidor(p_loja, 'agente', p_modelo, prompt_tokens, completion_tokens)`. As duas só aceitam `service_role`.
 
 ### Banco de dados
 
