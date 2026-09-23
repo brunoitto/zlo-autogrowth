@@ -18,22 +18,22 @@ alter table public.mensagens
   add column external_message_id text,
   add column status text not null default 'processada'
     check (status in ('pendente', 'processada', 'falhou')),
-  add column tentativas int not null default 0
-;
+  add column tentativas int not null default 0;
+
 -- Reenvio do mesmo evento pela Evolution não pode virar mensagem duplicada
 -- nem resposta duplicada da IA. `where` parcial porque mensagens gravadas
 -- pela própria loja (histórico futuro, importação) podem não ter id externo.
 create unique index mensagens_dedup on public.mensagens (loja_id, external_message_id)
-  where external_message_id is not null
-;
+  where external_message_id is not null;
+
 -- Mesmo número mandando de novo não pode criar um segundo contato.
 create unique index contatos_loja_telefone on public.contatos (loja_id, telefone)
-  where telefone <> ''
-;
+  where telefone <> '';
+
 -- Busca reversa instância → loja no momento do webhook. A coluna já é
 -- gerada e única por natureza (1:1 com loja_id); o índice só acelera.
-create unique index conexoes_instancia on public.conexoes (instancia)
-;
+create unique index conexoes_instancia on public.conexoes (instancia);
+
 -- ---------------------------------------------------------------------------
 -- 2. Configuração de IA por loja
 -- ---------------------------------------------------------------------------
@@ -42,8 +42,8 @@ alter table public.agentes
   add column provider text not null default 'openai',
   add column model text not null default 'gpt-4o-mini',
   add column temperature numeric(3,2) not null default 0.7
-    check (temperature between 0 and 2)
-;
+    check (temperature between 0 and 2);
+
 -- ---------------------------------------------------------------------------
 -- 3. Registro atômico do evento de mensagem
 -- ---------------------------------------------------------------------------
@@ -106,8 +106,7 @@ begin
 
   return query select v_loja, v_contato, v_mensagem, (not p_from_me and coalesce(v_agente_ativo, false));
 end;
-$$
-;
-revoke all on function public.registrar_mensagem_whatsapp(text, text, text, text, text, boolean) from public
-;
+$$;
+
+revoke all on function public.registrar_mensagem_whatsapp(text, text, text, text, text, boolean) from public;
 -- Sem grant a anon/authenticated de propósito — ver comentário no topo do arquivo.

@@ -105,7 +105,7 @@ export type Database = {
         Row: {
           atualizado_em: string
           conectado_em: string | null
-          instancia: string
+          instancia: string | null
           loja_id: string
           numero: string
           status: string
@@ -113,6 +113,7 @@ export type Database = {
         Insert: {
           atualizado_em?: string
           conectado_em?: string | null
+          instancia?: string | null
           loja_id: string
           numero?: string
           status?: string
@@ -120,6 +121,8 @@ export type Database = {
         Update: {
           atualizado_em?: string
           conectado_em?: string | null
+          instancia?: string | null
+          loja_id?: string
           numero?: string
           status?: string
         }
@@ -600,6 +603,10 @@ export type Database = {
       registrar_uso_ia: {
         Args: { p_modelo: string; p_origem: string; p_tokens_entrada: number; p_tokens_saida: number }
         Returns: undefined
+      }
+      tem_papel: {
+        Args: { p_loja: string; p_papeis: string[] }
+        Returns: boolean
       }
     }
     Enums: {
