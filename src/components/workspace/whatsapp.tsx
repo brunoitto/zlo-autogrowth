@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Loader2, QrCode, ShieldCheck, Unplug } from 'lucide-react';
+import { Check, Loader2, QrCode, RefreshCw, ShieldCheck, Unplug } from 'lucide-react';
 import { conectarWhatsapp, desconectarWhatsapp, statusWhatsapp, type StatusConexao } from '@/lib/acoes/conexao';
 
 /** O QR do WhatsApp caduca em cerca de um minuto. Depois disso a tela oferece
@@ -85,6 +85,12 @@ export function ConexaoWhatsapp({ inicial }: { inicial: ConexaoInicial }) {
       <div className="ws-qr-ok"><span><Check size={26}/></span><div><strong>WhatsApp conectado</strong><p>{numero ? formatarNumero(numero) : 'Número confirmado pela instância.'}</p></div></div>
       <div className="ws-info"><ShieldCheck size={18}/><p>As conversas deste número passam a chegar ao painel assim que o recebimento de mensagens for ativado. A instância fica na infraestrutura da ZLO; nenhuma credencial é guardada no seu navegador.</p></div>
       {erro && <p className="ws-erro" role="alert">{erro}</p>}
+      {/* Com o celular já pareado, conectar de novo não pede QR: só regrava
+          o webhook na Evolution. É o conserto para instância que ficou sem
+          ele e, por isso, não espelha as conversas. */}
+      <button type="button" className="ws-button secondary" onClick={gerarQr} disabled={ocupado}>
+        {ocupado ? <Loader2 size={16} className="ws-girando"/> : <RefreshCw size={16}/>} Reativar recebimento
+      </button>
       <button type="button" className="ws-button secondary" onClick={desconectar} disabled={ocupado}>
         {ocupado ? <Loader2 size={16} className="ws-girando"/> : <Unplug size={16}/>} Desconectar
       </button>

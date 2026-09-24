@@ -132,15 +132,18 @@ export async function abrirSessao(lojaId: string) {
   const cfg = config();
   if (!cfg) return { ok: false as const, erro: 'nao_configurado' };
 
-  // Sem webhook a instância conecta, mas nenhuma mensagem chega ao sistema —
-  // foi o que aconteceu com lojas conectadas a partir de um ambiente sem a
-  // variável. Nomes de evento da Evolution GO (MESSAGE, CONNECTION...), não
-  // os da Evolution API em Node (messages.upsert): o webhook só trata MESSAGE.
-  if (!cfg.webhook) console.error('EVOLUTION_WEBHOOK_URL ausente: a instância vai conectar sem webhook e as mensagens não chegam ao sistema.');
+  // Sem webhook a instância conecta, mas nenhuma mensagem chega ao sistema.
+  // Pior: /instance/connect grava o webhookUrl recebido por cima do anterior,
+  // então uma única chamada sem ele (localhost, Preview) apaga o webhook de
+  // uma loja que já funcionava. Por isso recusa em vez de só avisar.
+  if (!cfg.webhook) {
+    console.error('EVOLUTION_WEBHOOK_URL ausente: conexão recusada para não apagar o webhook da instância.');
+    return { ok: false as const, erro: 'sem_webhook' };
+  }
   return chamar<{ jid?: string }>(rotas.conectar, {
     metodo: 'POST',
     apikey: tokenDaInstancia(lojaId, cfg.segredo),
-    corpo: cfg.webhook ? { webhookUrl: cfg.webhook, subscribe: ['MESSAGE'] } : {},
+    corpo: { webhookUrl: cfg.webhook, subscribe: ['MESSAGE'] },
   });
 }
 
@@ -197,11 +200,13 @@ export function numeroDoJid(jid: string | undefined) {
   return jid.split('@')[0].split(':')[0];
 }
 
-/** Grupo é '...@g.us', contato de verdade é '...@s.whatsapp.net'. O webhook
- * do estágio atual só atende cliente 1:1 — mensagem de grupo é descartada
- * antes de chegar ao banco. */
-export function ehGrupo(jid: string | undefined) {
-  return Boolean(jid?.endsWith('@g.us'));
+/** Contato de verdade é '...@s.whatsapp.net'. Grupo ('@g.us'), status
+ * ('status@broadcast'), lista de transmissão e canal ('@newsletter') não são
+ * conversa 1:1 — sem este filtro o status de um contato virava um "cliente"
+ * chamado "status". '@lid' é o id anônimo do WhatsApp: sem o número real não
+ * há como vincular ao contato, então também fica de fora aqui. */
+export function ehConversaIndividual(jid: string | undefined) {
+  return Boolean(jid?.endsWith('@s.whatsapp.net'));
 }
 
 /** O id da mensagem enviada vem em formatos diferentes conforme a versão da

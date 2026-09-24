@@ -57,6 +57,9 @@ export async function conectarWhatsapp(): Promise<RespostaConexao> {
   await criarInstancia(loja.id);
 
   const sessao = await abrirSessao(loja.id);
+  if (!sessao.ok && sessao.erro === 'sem_webhook') {
+    return falha('O recebimento de mensagens não está configurado neste ambiente. Conecte pelo endereço oficial do painel.');
+  }
   if (!sessao.ok && sessao.erro === 'indisponivel') {
     return falha('Não foi possível falar com o servidor de WhatsApp. Tente novamente em instantes.');
   }

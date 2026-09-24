@@ -1,7 +1,7 @@
 import { NextResponse, after, type NextRequest } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
 import { clienteServico } from '@/lib/supabase/servico';
-import { ehGrupo, numeroDoJid } from '@/lib/evolution';
+import { ehConversaIndividual, numeroDoJid } from '@/lib/evolution';
 import { processarMensagemPendente } from '@/lib/atendimento';
 
 /** A Evolution não assina a chamada do webhook (sem apikey, sem header
@@ -17,18 +17,56 @@ function segredoValido(recebido: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Formato conforme docs/wiki/recursos-avancados/events-system.md do
- * evolution-go e o swagger da instalação (v0.7.2). Só os campos que usamos —
- * a Evolution manda mais coisa por evento que ignoramos de propósito. */
+/** Formato que a Evolution GO de fato envia (pkg/whatsmeow/service/
+ * whatsmeow.go, case *events.Message): `event` é "Message", a instância vem
+ * em `instanceName` e `data` é o events.Message do whatsmeow, com `Info` e
+ * `Message` em PascalCase. A doc publicada (events-system.md) mostra outro
+ * formato — "MESSAGE", `instance`, `data.key.remoteJid` — que a instalação
+ * nunca manda; ele fica aceito só porque uma atualização pode adotá-lo. Só os
+ * campos que usamos; o resto (inclusive o base64 da mídia) é ignorado. */
 type Payload = {
   event?: string;
+  instanceName?: string;
   instance?: string;
   data?: {
+    Info?: {
+      Chat?: string; SenderAlt?: string; RecipientAlt?: string;
+      IsFromMe?: boolean; ID?: string; PushName?: string;
+    };
+    Message?: MensagemBruta;
     key?: { remoteJid?: string; fromMe?: boolean; id?: string };
     message?: MensagemBruta;
     pushName?: string;
   };
 };
+
+type Evento = { instancia: string; jid: string; fromMe: boolean; id: string; pushName: string; mensagem?: MensagemBruta };
+
+/** Normaliza os dois formatos num só. Conversa com '@lid' (id anônimo do
+ * WhatsApp) usa o JID alternativo, que é o número real, quando ele vem. */
+function lerEvento(p: Payload): Evento | null {
+  if (p.event?.toLowerCase() !== 'message') return null;
+  const instancia = p.instanceName ?? p.instance;
+  const d = p.data;
+  if (!instancia || !d) return null;
+
+  if (d.Info) {
+    const i = d.Info;
+    const fromMe = i.IsFromMe ?? false;
+    const alternativo = fromMe ? i.RecipientAlt : i.SenderAlt;
+    const jid = i.Chat?.endsWith('@lid') && alternativo ? alternativo : i.Chat;
+    return { instancia, jid: jid ?? '', fromMe, id: i.ID ?? '', pushName: i.PushName ?? '', mensagem: d.Message };
+  }
+
+  return {
+    instancia,
+    jid: d.key?.remoteJid ?? '',
+    fromMe: d.key?.fromMe ?? false,
+    id: d.key?.id ?? '',
+    pushName: d.pushName ?? '',
+    mensagem: d.message,
+  };
+}
 
 type ComLegenda = { caption?: string };
 type MensagemBruta = {
@@ -77,25 +115,26 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!segredoValido(segredo)) return new NextResponse(null, { status: 404 });
 
   const payload = (await request.json().catch(() => null)) as Payload | null;
-  if (!payload || payload.event !== 'MESSAGE' || !payload.instance) return ignorado();
+  const evento = payload && lerEvento(payload);
+  if (!evento || !ehConversaIndividual(evento.jid)) return ignorado();
 
-  const remoteJid = payload.data?.key?.remoteJid;
-  if (!remoteJid || ehGrupo(remoteJid)) return ignorado();
-
-  const lida = lerMensagem(payload.data?.message);
-  const externalId = payload.data?.key?.id;
-  if (!lida || !externalId) return ignorado();
+  const lida = lerMensagem(evento.mensagem);
+  if (!lida || !evento.id) return ignorado();
 
   const supabase = clienteServico();
-  if (!supabase) return ignorado(); // SUPABASE_SERVICE_ROLE_KEY ainda não configurada
+  if (!supabase) {
+    // Sem a service_role nada é gravado; 200 silencioso esconderia isso.
+    console.error('Webhook Evolution: SUPABASE_SERVICE_ROLE_KEY ausente — mensagem descartada.');
+    return ignorado();
+  }
 
   const { data, error } = await supabase.rpc('registrar_mensagem_whatsapp', {
-    p_instancia: payload.instance,
-    p_telefone: numeroDoJid(remoteJid),
-    p_external_id: externalId,
+    p_instancia: evento.instancia,
+    p_telefone: numeroDoJid(evento.jid),
+    p_external_id: evento.id,
     p_conteudo: lida.texto,
-    p_push_name: payload.data?.pushName ?? '',
-    p_from_me: payload.data?.key?.fromMe ?? false,
+    p_push_name: evento.pushName,
+    p_from_me: evento.fromMe,
     p_tipo: lida.tipo,
   });
 
