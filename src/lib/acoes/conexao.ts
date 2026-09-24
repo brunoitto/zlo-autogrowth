@@ -63,6 +63,14 @@ export async function conectarWhatsapp(): Promise<RespostaConexao> {
   if (!sessao.ok && sessao.erro === 'indisponivel') {
     return falha('Não foi possível falar com o servidor de WhatsApp. Tente novamente em instantes.');
   }
+  // 401 aqui quer dizer que a instância já existe, mas foi criada com outro
+  // EVOLUTION_TOKEN_SECRET (tipicamente um `npm run dev` local). Deste
+  // ambiente ela nunca vai responder; sem esta checagem o lojista via só
+  // "não devolveu o QR Code". O conserto é apagar a instância na Evolution.
+  if (!sessao.ok && sessao.status === 401) {
+    console.error(`Instância da loja ${loja.id} recusou o token (401): criada com outro EVOLUTION_TOKEN_SECRET.`);
+    return falha('A conexão desta loja foi criada em outro ambiente e não pode ser usada aqui. Fale com o suporte da ZLO para liberar um novo pareamento.');
+  }
 
   const estadoAtual = await lerStatus(loja.id);
   if (estadoAtual.ok && estadoAtual.dados.conectado) {
