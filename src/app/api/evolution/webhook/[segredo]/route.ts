@@ -25,10 +25,46 @@ type Payload = {
   instance?: string;
   data?: {
     key?: { remoteJid?: string; fromMe?: boolean; id?: string };
-    message?: { conversation?: string; extendedTextMessage?: { text?: string } };
+    message?: MensagemBruta;
     pushName?: string;
   };
 };
+
+type ComLegenda = { caption?: string };
+type MensagemBruta = {
+  conversation?: string;
+  extendedTextMessage?: { text?: string };
+  imageMessage?: ComLegenda;
+  videoMessage?: ComLegenda;
+  audioMessage?: object;
+  documentMessage?: ComLegenda & { fileName?: string; title?: string };
+  documentWithCaptionMessage?: { message?: { documentMessage?: ComLegenda & { fileName?: string } } };
+  stickerMessage?: object;
+  locationMessage?: { name?: string; address?: string };
+  liveLocationMessage?: object;
+  contactMessage?: { displayName?: string };
+  contactsArrayMessage?: { displayName?: string };
+};
+
+/** Tipo e texto do que chegou. Mídia ainda não é baixada: guarda o tipo e a
+ * legenda (ou o nome do arquivo) para a tela e para a IA. Reação, edição,
+ * apagamento e mensagens de protocolo devolvem null — não viram conversa. */
+function lerMensagem(m: MensagemBruta | undefined): { tipo: string; texto: string } | null {
+  if (!m) return null;
+  const texto = m.conversation ?? m.extendedTextMessage?.text;
+  if (texto) return { tipo: 'texto', texto };
+  if (m.imageMessage) return { tipo: 'imagem', texto: m.imageMessage.caption ?? '' };
+  if (m.videoMessage) return { tipo: 'video', texto: m.videoMessage.caption ?? '' };
+  if (m.audioMessage) return { tipo: 'audio', texto: '' };
+  const doc = m.documentMessage ?? m.documentWithCaptionMessage?.message?.documentMessage;
+  if (doc) return { tipo: 'documento', texto: doc.caption || doc.fileName || '' };
+  if (m.stickerMessage) return { tipo: 'figurinha', texto: '' };
+  if (m.locationMessage) return { tipo: 'localizacao', texto: [m.locationMessage.name, m.locationMessage.address].filter(Boolean).join(' — ') };
+  if (m.liveLocationMessage) return { tipo: 'localizacao', texto: 'Localização em tempo real' };
+  const cartao = m.contactMessage ?? m.contactsArrayMessage;
+  if (cartao) return { tipo: 'contato', texto: cartao.displayName ?? '' };
+  return null;
+}
 
 /** Sempre 200 para evento que não nos interessa — não é erro, é filtro.
  * Só falha de verdade (nossa, ao gravar) devolve 500, para a Evolution ter
@@ -46,11 +82,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const remoteJid = payload.data?.key?.remoteJid;
   if (!remoteJid || ehGrupo(remoteJid)) return ignorado();
 
-  // Mensagem sem texto (mídia, figurinha, enquete...) — fora do escopo desta
-  // etapa. Fica de fora do banco em vez de gravar um espaço em branco.
-  const texto = payload.data?.message?.conversation ?? payload.data?.message?.extendedTextMessage?.text;
+  const lida = lerMensagem(payload.data?.message);
   const externalId = payload.data?.key?.id;
-  if (!texto || !externalId) return ignorado();
+  if (!lida || !externalId) return ignorado();
 
   const supabase = clienteServico();
   if (!supabase) return ignorado(); // SUPABASE_SERVICE_ROLE_KEY ainda não configurada
@@ -59,9 +93,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     p_instancia: payload.instance,
     p_telefone: numeroDoJid(remoteJid),
     p_external_id: externalId,
-    p_conteudo: texto,
+    p_conteudo: lida.texto,
     p_push_name: payload.data?.pushName ?? '',
     p_from_me: payload.data?.key?.fromMe ?? false,
+    p_tipo: lida.tipo,
   });
 
   if (error) {

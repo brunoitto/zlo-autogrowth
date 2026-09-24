@@ -150,6 +150,7 @@ export type Database = {
           telefone: string
           valor: number
           veiculo: string
+          ia_pausada: boolean
         }
         Insert: {
           atualizado_em?: string
@@ -164,6 +165,7 @@ export type Database = {
           telefone?: string
           valor?: number
           veiculo?: string
+          ia_pausada?: boolean
         }
         Update: {
           atualizado_em?: string
@@ -178,6 +180,7 @@ export type Database = {
           telefone?: string
           valor?: number
           veiculo?: string
+          ia_pausada?: boolean
         }
         Relationships: [
           {
@@ -191,30 +194,62 @@ export type Database = {
       }
       leads: {
         Row: {
+          atualizado_em: string
           criado_em: string
+          email: string | null
           empresa: string
           estoque: string
+          etapa: string
           id: string
+          motivo_perda: string
           nome: string
+          origem: string
+          proximo_contato: string | null
           telefone: string
+          valor: number | null
+          vendedor: string
         }
         Insert: {
+          atualizado_em?: string
           criado_em?: string
+          email?: string | null
           empresa: string
           estoque: string
+          etapa?: string
           id?: string
+          motivo_perda?: string
           nome: string
+          origem?: string
+          proximo_contato?: string | null
           telefone: string
+          valor?: number | null
+          vendedor?: string
         }
         Update: {
+          atualizado_em?: string
           criado_em?: string
+          email?: string | null
           empresa?: string
           estoque?: string
+          etapa?: string
           id?: string
+          motivo_perda?: string
           nome?: string
+          origem?: string
+          proximo_contato?: string | null
           telefone?: string
+          valor?: number | null
+          vendedor?: string
         }
         Relationships: []
+      }
+      leads_notas: {
+        Row: { autor: string; criado_em: string; id: string; lead_id: string; texto: string; tipo: string }
+        Insert: { autor?: string; criado_em?: string; id?: string; lead_id: string; texto: string; tipo?: string }
+        Update: { autor?: string; criado_em?: string; id?: string; lead_id?: string; texto?: string; tipo?: string }
+        Relationships: [
+          { foreignKeyName: "leads_notas_lead_id_fkey"; columns: ["lead_id"]; isOneToOne: false; referencedRelation: "leads"; referencedColumns: ["id"] },
+        ]
       }
       lojas: {
         Row: {
@@ -289,6 +324,7 @@ export type Database = {
           criada_em: string
           id: string
           loja_id: string
+          tipo: string
         }
         Insert: {
           external_message_id?: string | null
@@ -300,6 +336,7 @@ export type Database = {
           criada_em?: string
           id?: string
           loja_id: string
+          tipo?: string
         }
         Update: {
           external_message_id?: string | null
@@ -311,6 +348,7 @@ export type Database = {
           criada_em?: string
           id?: string
           loja_id?: string
+          tipo?: string
         }
         Relationships: [
           {
@@ -517,6 +555,37 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_crm_anotar: {
+        Args: { p_lead: string; p_texto: string }
+        Returns: undefined
+      }
+      admin_crm_excluir: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      admin_crm_leads: {
+        Args: never
+        Returns: {
+          atualizado_em: string; criado_em: string; email: string; empresa: string; estoque: string; etapa: string; id: string
+          motivo_perda: string; nome: string; notas: number; origem: string; proximo_contato: string | null; telefone: string
+          valor: number | null; vendedor: string
+        }[]
+      }
+      admin_crm_mover: {
+        Args: { p_etapa: string; p_id: string; p_motivo_perda?: string }
+        Returns: undefined
+      }
+      admin_crm_notas: {
+        Args: { p_lead: string }
+        Returns: { autor: string; criado_em: string; id: string; texto: string; tipo: string }[]
+      }
+      admin_crm_salvar_lead: {
+        Args: {
+          p_email: string; p_empresa: string; p_estoque: string; p_etapa: string; p_id: string | null; p_motivo_perda: string
+          p_nome: string; p_proximo_contato: string | null; p_telefone: string; p_valor: number | null; p_vendedor: string
+        }
+        Returns: string
+      }
       admin_definir_loja: {
         Args: { p_ativa: boolean; p_loja: string; p_modelo_assistente: string; p_observacoes: string }
         Returns: undefined
@@ -593,7 +662,7 @@ export type Database = {
       papel_admin: { Args: never; Returns: string | null }
       lojas_do_usuario: { Args: never; Returns: string[] }
       registrar_mensagem_whatsapp: {
-        Args: { p_conteudo: string; p_external_id: string; p_from_me?: boolean; p_instancia: string; p_push_name?: string; p_telefone: string }
+        Args: { p_conteudo: string; p_external_id: string; p_from_me?: boolean; p_instancia: string; p_push_name?: string; p_telefone: string; p_tipo?: string }
         Returns: { contato_id: string; loja_id: string; mensagem_id: string; precisa_ia: boolean }[]
       }
       registrar_uso_ia_servidor: {

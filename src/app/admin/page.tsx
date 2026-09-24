@@ -25,7 +25,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   ];
 
   return <>
-    <div className="ws-page-heading"><div><p className="ws-overline">ZLO AUTOGROWTH / ADMINISTRAÇÃO</p><h1>Visão geral</h1><p>Clientes, consumo de IA e liberação de agentes em um só lugar.</p></div><SeletorPeriodo atual={periodo} base="/admin"/></div>
+    <div className="ws-page-heading"><div><p className="ws-overline">Administração</p><h1>Visão geral</h1><p>Clientes, consumo de IA e liberação de agentes em um só lugar.</p></div><SeletorPeriodo atual={periodo} base="/admin"/></div>
 
     <section className="ws-stats">{stats.map(({ rotulo, valor, nota, icon: Icon }) => <article className="ws-stat" key={rotulo}><div><span>{rotulo}</span><Icon size={17}/></div><strong>{valor}</strong><p>{nota}</p></article>)}</section>
 

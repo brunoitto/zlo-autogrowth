@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, Building2, ChevronRight, Cpu, LayoutDashboard, LogOut, Menu, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, Building2, ChevronRight, Cpu, KanbanSquare, LayoutDashboard, LogOut, Menu, ShieldCheck } from 'lucide-react';
 import { Brand } from '@/components/ui';
 import { sair } from '@/lib/acoes/auth';
 
 const itens = [
   { href: '/admin', label: 'Visão geral', icon: LayoutDashboard },
+  { href: '/admin/crm', label: 'CRM de vendas', icon: KanbanSquare },
   { href: '/admin/clientes', label: 'Clientes', icon: Building2 },
   { href: '/admin/modelos', label: 'Modelos e preços', icon: Cpu },
 ];

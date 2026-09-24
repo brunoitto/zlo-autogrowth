@@ -132,12 +132,15 @@ export async function abrirSessao(lojaId: string) {
   const cfg = config();
   if (!cfg) return { ok: false as const, erro: 'nao_configurado' };
 
+  // Sem webhook a instância conecta, mas nenhuma mensagem chega ao sistema —
+  // foi o que aconteceu com lojas conectadas a partir de um ambiente sem a
+  // variável. Nomes de evento da Evolution GO (MESSAGE, CONNECTION...), não
+  // os da Evolution API em Node (messages.upsert): o webhook só trata MESSAGE.
+  if (!cfg.webhook) console.error('EVOLUTION_WEBHOOK_URL ausente: a instância vai conectar sem webhook e as mensagens não chegam ao sistema.');
   return chamar<{ jid?: string }>(rotas.conectar, {
     metodo: 'POST',
     apikey: tokenDaInstancia(lojaId, cfg.segredo),
-    corpo: cfg.webhook
-      ? { webhookUrl: cfg.webhook, subscribe: ['messages.upsert', 'connection.update'] }
-      : {},
+    corpo: cfg.webhook ? { webhookUrl: cfg.webhook, subscribe: ['MESSAGE'] } : {},
   });
 }
 
@@ -201,15 +204,27 @@ export function ehGrupo(jid: string | undefined) {
   return Boolean(jid?.endsWith('@g.us'));
 }
 
+/** O id da mensagem enviada vem em formatos diferentes conforme a versão da
+ * Evolution. Procura nos lugares conhecidos; sem id, o eco do webhook ainda é
+ * reconhecido pelo conteúdo (ver registrar_mensagem_whatsapp). */
+function idDaMensagem(dados: unknown): string {
+  const d = (dados ?? {}) as Record<string, unknown>;
+  const aninhado = (obj: unknown, chave: string) => (obj && typeof obj === 'object' ? (obj as Record<string, unknown>)[chave] : undefined);
+  const candidatos = [d.id, d.ID, d.messageId, d.MessageID, aninhado(d.key, 'id'), aninhado(d.Info, 'ID'), aninhado(d.info, 'id')];
+  const achado = candidatos.find(c => typeof c === 'string' && c.length > 0);
+  return typeof achado === 'string' ? achado : '';
+}
+
 /** Manda uma mensagem de texto pela instância da loja. Usado pela IA para
- * responder e por qualquer envio manual futuro. */
-export async function enviarTexto(lojaId: string, numero: string, texto: string) {
+ * responder e pela caixa de entrada do dashboard. */
+export async function enviarTexto(lojaId: string, numero: string, texto: string): Promise<Resposta<{ id: string }>> {
   const cfg = config();
   if (!cfg) return { ok: false as const, erro: 'nao_configurado' };
 
-  return chamar<{ id?: string }>(rotas.enviarTexto, {
+  const r = await chamar<unknown>(rotas.enviarTexto, {
     metodo: 'POST',
     apikey: tokenDaInstancia(lojaId, cfg.segredo),
     corpo: { number: numero, text: texto },
   });
+  return r.ok ? { ok: true, dados: { id: idDaMensagem(r.dados) } } : r;
 }

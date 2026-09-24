@@ -7,7 +7,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
   const { lojas } = await carregarPainel(periodo);
 
   return <>
-    <div className="ws-page-heading"><div><p className="ws-overline">ZLO AUTOGROWTH / ADMINISTRAÇÃO</p><h1>Clientes</h1><p>{lojas.length} lojas cadastradas. Gasto de IA: {PERIODOS[periodo].toLowerCase()}.</p></div><SeletorPeriodo atual={periodo} base="/admin/clientes"/></div>
+    <div className="ws-page-heading"><div><p className="ws-overline">Administração</p><h1>Clientes</h1><p>{lojas.length} lojas cadastradas. Gasto de IA: {PERIODOS[periodo].toLowerCase()}.</p></div><SeletorPeriodo atual={periodo} base="/admin/clientes"/></div>
     <section className="ws-card adm-secao"><TabelaLojas lojas={lojas} mensal={periodo === 'mes'}/></section>
   </>;
 }

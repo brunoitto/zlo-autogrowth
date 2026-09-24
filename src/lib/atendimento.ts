@@ -20,43 +20,62 @@ export async function processarMensagemPendente(lojaId: string, contatoId: strin
 
   const [{ data: agente }, { data: contato }, { data: historico }] = await Promise.all([
     supabase.from('agentes').select('*').eq('loja_id', lojaId).maybeSingle(),
-    supabase.from('contatos').select('telefone').eq('id', contatoId).maybeSingle(),
+    supabase.from('contatos').select('telefone, ia_pausada').eq('id', contatoId).maybeSingle(),
     supabase
       .from('mensagens')
-      .select('autor, conteudo')
+      .select('autor, conteudo, tipo')
       .eq('contato_id', contatoId)
       .order('criada_em', { ascending: false })
       .limit(HISTORICO_MAXIMO),
   ]);
 
-  // Agente foi desativado entre o webhook e este processamento, ou a loja
-  // nunca configurou um — a mensagem fica registrada, só não gera resposta.
-  if (!agente?.ativo || !contato?.telefone) {
+  // Agente foi desativado entre o webhook e este processamento, a loja nunca
+  // configurou um, ou um vendedor assumiu esta conversa — a mensagem fica
+  // registrada, só não gera resposta.
+  if (!agente?.ativo || !contato?.telefone || contato.ia_pausada) {
     await supabase.from('mensagens').update({ status: 'processada' }).eq('id', mensagemId);
     return;
   }
 
-  const resultado = await gerarResposta(agente, (historico ?? []).reverse());
+  const conversa = (historico ?? []).reverse().map(m => ({ autor: m.autor, conteudo: paraIA(m.tipo, m.conteudo) }));
+  const resultado = await gerarResposta(agente, conversa);
 
   if (!resultado.ok) {
     await recuar(supabase, mensagemId);
     return;
   }
 
-  const envio = await enviarTexto(lojaId, contato.telefone, resultado.texto);
-  if (!envio.ok) {
-    await recuar(supabase, mensagemId);
-    return;
-  }
-
-  await supabase.from('mensagens').insert({
+  // Grava antes de enviar: quando o WhatsApp devolve o eco da mensagem, o
+  // webhook precisa achar esta linha para não registrá-la como "da loja".
+  const { data: resposta } = await supabase.from('mensagens').insert({
     loja_id: lojaId,
     contato_id: contatoId,
     autor: 'agente',
     conteudo: resultado.texto,
     status: 'processada',
-  });
+  }).select('id').single();
+
+  const envio = await enviarTexto(lojaId, contato.telefone, resultado.texto);
+  if (!envio.ok) {
+    if (resposta) await supabase.from('mensagens').delete().eq('id', resposta.id);
+    await recuar(supabase, mensagemId);
+    return;
+  }
+
+  if (resposta && envio.dados.id) {
+    await supabase.from('mensagens').update({ external_message_id: envio.dados.id }).eq('id', resposta.id).is('external_message_id', null);
+  }
   await supabase.from('mensagens').update({ status: 'processada' }).eq('id', mensagemId);
+}
+
+/** Mídia ainda não é baixada: a IA recebe a descrição do que chegou. */
+const ROTULO_MIDIA: Record<string, string> = {
+  audio: 'um áudio', imagem: 'uma foto', video: 'um vídeo', documento: 'um documento',
+  figurinha: 'uma figurinha', localizacao: 'uma localização', contato: 'um contato',
+};
+function paraIA(tipo: string, conteudo: string) {
+  if (tipo === 'texto' || !ROTULO_MIDIA[tipo]) return conteudo;
+  return `[Enviou ${ROTULO_MIDIA[tipo]}${conteudo ? `: ${conteudo}` : ''}]`;
 }
 
 /** Falha na IA ou no envio: volta para 'pendente' pro cron tentar de novo,

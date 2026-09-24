@@ -2,10 +2,10 @@
 
 .ws-estoque-toolbar{flex-wrap:wrap}
 .ws-filtros{display:flex;flex-wrap:wrap;gap:6px}
-.ws-filtros>button{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:6px;border:1px solid #33353c;background:#18191d;color:#a3a6b0;font-size:10px;cursor:pointer;white-space:nowrap}
+.ws-filtros>button{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:6px;border:1px solid #33353c;background:#18191d;color:#a3a6b0;font-size:14px;cursor:pointer;white-space:nowrap}
 .ws-filtros>button:hover{border-color:#515159;color:#e4e5ea}
 .ws-filtros>button.selected{border-color:#6a3c2d;background:#f5653f14;color:#ff9a78}
-.ws-filtros small{font-size:9px;color:#7c7f89}
+.ws-filtros small{font-size:13px;color:#7c7f89}
 
 .ws-estoque-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .ws-veiculo{display:flex;flex-direction:column}
@@ -13,20 +13,20 @@
 .ws-veiculo-capa{position:relative;display:block;width:100%;aspect-ratio:4/3;padding:0;border:0;border-bottom:1px solid var(--ws-border);background:#111214;cursor:pointer;overflow:hidden}
 .ws-veiculo-capa img{width:100%;height:100%;object-fit:cover;display:block}
 .ws-veiculo-capa>span{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#55585f}
-.ws-veiculo-capa>span small{font-size:9px}
-.ws-veiculo-contagem{position:absolute;right:8px;bottom:8px;background:#000a;color:#e4e5ea;font-size:9px;padding:3px 7px;border-radius:4px}
+.ws-veiculo-capa>span small{font-size:13px}
+.ws-veiculo-contagem{position:absolute;right:8px;bottom:8px;background:#000a;color:#e4e5ea;font-size:13px;padding:3px 7px;border-radius:4px}
 .ws-veiculo.is-vendido{opacity:.6}
 .ws-veiculo-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.ws-veiculo-topo select{background:#18191d;border:1px solid #33353c;border-radius:5px;color:#c7c8cf;font-size:10px;padding:5px 8px}
+.ws-veiculo-topo select{background:#18191d;border:1px solid #33353c;border-radius:5px;color:#c7c8cf;font-size:14px;padding:5px 8px}
 .ws-veiculo.is-disponivel .ws-veiculo-topo select{color:#84bea7;border-color:#335446;background:#21382e}
 .ws-veiculo.is-reservado .ws-veiculo-topo select{color:#e0bf78;border-color:#5a4a28;background:#332b1a}
-.ws-veiculo h3{font-size:14px;color:#efeff1}
-.ws-veiculo-versao{font-size:10px;color:#8f929c}
-.ws-veiculo-specs{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10px;color:#a3a6b0;margin-top:4px!important}
+.ws-veiculo h3{font-size:16px;color:#efeff1}
+.ws-veiculo-versao{font-size:14px;color:#8f929c}
+.ws-veiculo-specs{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:#a3a6b0;margin-top:4px!important}
 .ws-veiculo-specs span{display:inline-flex;align-items:center;gap:4px}
 .ws-veiculo-base{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:12px;border-top:1px solid #24252a}
-.ws-veiculo-base strong{font-size:17px;letter-spacing:-.4px;font-weight:600}
-.ws-veiculo-extra{font-size:9px;color:#6f727c}
+.ws-veiculo-base strong{font-size:17px;letter-spacing:-.01em;font-weight:600}
+.ws-veiculo-extra{font-size:13px;color:#6f727c}
 .ws-card.ws-empty .ws-button{margin-top:18px}
 
 /* Fotos no cadastro */
@@ -34,13 +34,13 @@
 .ws-fotos figure{position:relative;margin:0;aspect-ratio:4/3;border-radius:6px;overflow:hidden;border:1px solid #353944;background:#101216;display:grid;place-items:center;color:#7f8591}
 .ws-fotos figure.is-capa{border-color:#e35b35}
 .ws-fotos img{width:100%;height:100%;object-fit:cover}
-.ws-fotos figcaption{position:absolute;left:5px;bottom:5px;background:#e35b35;color:#fff;font-size:8px;font-weight:600;padding:2px 6px;border-radius:3px}
+.ws-fotos figcaption{position:absolute;left:5px;bottom:5px;background:#e35b35;color:#fff;font-size:12px;font-weight:600;padding:2px 6px;border-radius:3px}
 .ws-fotos figure button{position:absolute;top:5px;width:22px;height:22px;display:grid;place-items:center;border:0;border-radius:4px;background:#000b;color:#fff;cursor:pointer}
 .ws-foto-tirar{right:5px}
 .ws-foto-capa{left:5px}
 .ws-fotos figure button:hover{background:#e35b35}
-.ws-form label.ws-foto-adicionar{aspect-ratio:4/3;border:1px dashed #4a4d57;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:#a3a6b0;font-size:10px;text-align:center}
+.ws-form label.ws-foto-adicionar{aspect-ratio:4/3;border:1px dashed #4a4d57;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:#a3a6b0;font-size:14px;text-align:center}
 .ws-form label.ws-foto-adicionar:hover{border-color:#e35b35;color:#ff9a78}
-.ws-foto-adicionar small{font-size:9px;color:#6f727c}
+.ws-foto-adicionar small{font-size:13px;color:#6f727c}
 .ws-foto-adicionar input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .ws-foto-adicionar:focus-within{outline:2px solid var(--ws-orange);outline-offset:3px}

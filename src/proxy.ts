@@ -96,7 +96,7 @@ export async function proxy(request: NextRequest) {
     return comCsp(NextResponse.redirect(destino));
   }
 
-  if (user && (pathname === '/entrar' || pathname === '/criar-conta')) {
+  if (user && pathname === '/entrar') {
     const destino = request.nextUrl.clone();
     destino.pathname = '/dashboard';
     destino.search = '';

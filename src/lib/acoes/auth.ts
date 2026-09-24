@@ -40,28 +40,6 @@ export async function entrar(_anterior: EstadoForm, form: FormData): Promise<Est
   redirect(proximo);
 }
 
-export async function criarConta(_anterior: EstadoForm, form: FormData): Promise<EstadoForm> {
-  const email = String(form.get('email') ?? '').trim();
-  const senha = String(form.get('senha') ?? '');
-
-  if (!emailValido(email)) return { erro: 'Informe um e-mail válido.' };
-  if (senha.length < 8) return { erro: 'A senha precisa de ao menos 8 caracteres.' };
-
-  const supabase = await clienteServidor();
-  const { data, error } = await supabase.auth.signUp({ email, password: senha });
-
-  // Repassar error.message diria "User already registered", o que transforma o
-  // cadastro em uma forma de descobrir quem já é cliente. A resposta é a mesma
-  // do caminho de sucesso sem sessão.
-  if (error) {
-    console.error('Falha no cadastro:', error.message);
-    return { erro: 'Confira seu e-mail para confirmar a conta e depois faça login.' };
-  }
-  if (!data.session) return { erro: 'Confira seu e-mail para confirmar a conta e depois faça login.' };
-
-  redirect('/criar-loja');
-}
-
 export async function criarLoja(_anterior: EstadoForm, form: FormData): Promise<EstadoForm> {
   const nome = String(form.get('nome') ?? '').trim();
   const email = String(form.get('email') ?? '').trim();

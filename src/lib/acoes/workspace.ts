@@ -3,18 +3,19 @@
 import { revalidatePath } from 'next/cache';
 import { clienteServidor } from '@/lib/supabase/server';
 import { exigirLoja } from '@/lib/sessao';
+import { enviarTexto } from '@/lib/evolution';
 import { MAX_FOTOS, fuels, transmissions, vehicleStatus, type Agent, type Contact, type Entry, type Vehicle } from '@/components/workspace/data';
 
 export type Colecao = 'memoria' | 'evento' | 'post' | 'equipe';
 export type Resultado = { ok: true } | { ok: false; erro: string };
 
 const ok: Resultado = { ok: true };
-const falha = (erro: string): Resultado => ({ ok: false, erro });
+const falha = (erro: string) => ({ ok: false as const, erro });
 
 /** A mensagem do Postgres carrega nome de tabela, de coluna e de constraint —
  * material de reconhecimento para quem sonda o sistema. O usuário recebe texto
  * genérico e o original fica no log do servidor. */
-function falhaDoBanco(error: { message: string }, acao: string): Resultado {
+function falhaDoBanco(error: { message: string }, acao: string) {
   console.error(`Falha ao ${acao}:`, error.message);
   return falha('Não foi possível salvar agora. Tente novamente.');
 }
@@ -179,19 +180,47 @@ export async function removerRegistro(id: string): Promise<Resultado> {
   return ok;
 }
 
-export async function enviarMensagem(contatoId: string, conteudo: string): Promise<Resultado> {
+/** Responde o cliente pelo WhatsApp da loja. A linha é gravada antes do envio
+ * para o eco do webhook ser reconhecido (ver registrar_mensagem_whatsapp), e
+ * a IA pausa na conversa: um humano assumiu. Não revalida a página — a tela
+ * recebe a mensagem pelo Realtime. */
+export async function responderWhatsapp(contatoId: string, conteudo: string): Promise<{ ok: true; id: string } | { ok: false; erro: string }> {
   const { loja, supabase } = await contexto();
-  if (!conteudo.trim()) return falha('Mensagem vazia.');
+  const texto = conteudo.trim().slice(0, 4000);
+  if (!texto) return falha('Mensagem vazia.');
 
-  const { error } = await supabase.from('mensagens').insert({
-    loja_id: loja.id,
-    contato_id: contatoId,
-    autor: 'loja',
-    conteudo: conteudo.trim(),
-  });
+  const [{ data: contato }, { data: conexao }] = await Promise.all([
+    supabase.from('contatos').select('telefone').eq('id', contatoId).maybeSingle(),
+    supabase.from('conexoes').select('status').maybeSingle(),
+  ]);
+  if (!contato) return falha('Contato não encontrado.');
+  if (!contato.telefone) return falha('Este contato não tem WhatsApp cadastrado.');
+  if (conexao?.status !== 'conectado') return falha('Conecte o WhatsApp da loja em Conexões para responder.');
 
-  if (error) return falhaDoBanco(error, 'enviar a mensagem');
-  atualizarPainel();
+  const { data: linha, error } = await supabase.from('mensagens')
+    .insert({ loja_id: loja.id, contato_id: contatoId, autor: 'loja', conteudo: texto, status: 'processada' })
+    .select('id').single();
+  if (error || !linha) return falhaDoBanco(error ?? { message: 'sem linha' }, 'registrar a mensagem');
+
+  const envio = await enviarTexto(loja.id, contato.telefone, texto);
+  if (!envio.ok) {
+    // Fica na conversa marcada como não enviada, para o vendedor ver e tentar de novo.
+    await supabase.from('mensagens').update({ status: 'falhou' }).eq('id', linha.id);
+    return falha('O WhatsApp não aceitou a mensagem. Confira a conexão e tente de novo.');
+  }
+
+  await Promise.all([
+    envio.dados.id ? supabase.from('mensagens').update({ external_message_id: envio.dados.id }).eq('id', linha.id).is('external_message_id', null) : null,
+    supabase.from('contatos').update({ ia_pausada: true }).eq('id', contatoId).eq('ia_pausada', false),
+  ]);
+  return { ok: true, id: linha.id };
+}
+
+/** Pausa a IA numa conversa, ou devolve a conversa para ela. */
+export async function definirIaConversa(contatoId: string, pausada: boolean): Promise<Resultado> {
+  const { supabase } = await contexto();
+  const { error } = await supabase.from('contatos').update({ ia_pausada: pausada }).eq('id', contatoId);
+  if (error) return falhaDoBanco(error, 'alterar a IA da conversa');
   return ok;
 }
 

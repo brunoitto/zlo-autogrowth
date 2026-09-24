@@ -5,7 +5,12 @@ export const navigation = [
   { label: 'GESTÃO', items: [{ id: 'conexoes', label: 'Conexões', icon: 'plug' }, { id: 'equipes', label: 'Equipes', icon: 'team' }, { id: 'plano', label: 'Plano e uso', icon: 'chart' }] },
 ];
 export const stages = ['Novo lead', 'Em atendimento', 'Qualificado', 'Visita agendada', 'Negociação', 'Venda concluída', 'Perdido'];
-export type Contact = { id: string; name: string; phone: string; vehicle: string; value: number; source: string; stage: string; owner: string; notes: string };
+import type { Tables } from '@/lib/supabase/types';
+
+export type Contact = { id: string; name: string; phone: string; vehicle: string; value: number; source: string; stage: string; owner: string; notes: string; iaPaused: boolean };
+export type MessageType = 'texto' | 'audio' | 'imagem' | 'video' | 'documento' | 'figurinha' | 'localizacao' | 'contato' | 'outro';
+/** status: 'pendente' = aguardando a IA; 'falhou' = não enviada (loja) ou IA desistiu (cliente). */
+export type Message = { id: string; contactId: string; author: 'cliente' | 'loja' | 'agente'; content: string; type: MessageType; status: string; at: string };
 export type Entry = { id: string; title: string; content: string; date: string; type: string };
 export type Agent = { name: string; store: string; tone: string; instructions: string; greeting: string; handoff: string; hours: string; enabled: boolean; released: boolean };
 export const vehicleStatus = { disponivel: 'Disponível', reservado: 'Reservado', vendido: 'Vendido' } as const;
@@ -17,17 +22,17 @@ export const MAX_FOTOS = 12;
 /** Bucket público: a URL é montada direto, sem ida ao servidor. */
 export const fotoUrl = (caminho: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/veiculos/${caminho.split('/').map(encodeURIComponent).join('/')}`;
 export type Conexao = { instance: string; status: 'desconectado' | 'aguardando_qr' | 'conectado'; numero: string };
-export type State = { lojaId: string; contacts: Contact[]; vehicles: Vehicle[]; memories: Entry[]; events: Entry[]; posts: Entry[]; team: Entry[]; messages: Record<string, string[]>; agent: Agent; settings: { store: string; email: string; timezone: string }; evolution: Conexao };
+export type State = { lojaId: string; contacts: Contact[]; vehicles: Vehicle[]; memories: Entry[]; events: Entry[]; posts: Entry[]; team: Entry[]; messages: Record<string, Message[]>; agent: Agent; settings: { store: string; email: string; timezone: string }; evolution: Conexao };
 export const initialState: State = {
   lojaId: '',
   vehicles: [],
   contacts: [
-    { id: '1', name: 'Marcos Costa', phone: '(11) 99999-0101', vehicle: 'Jeep Compass 2023', value: 148900, source: 'Meta Ads', stage: stages[0], owner: 'Pedro', notes: 'Busca SUV para a família. Tem veículo na troca.' },
-    { id: '2', name: 'Ana Souza', phone: '(11) 99999-0102', vehicle: 'Volkswagen T-Cross 2024', value: 129900, source: 'Instagram', stage: stages[1], owner: 'Juliana', notes: 'Prefere atendimento no período da tarde.' },
-    { id: '3', name: 'Rafael Alves', phone: '(11) 99999-0103', vehicle: 'Toyota Corolla 2022', value: 119900, source: 'WhatsApp', stage: stages[2], owner: 'Pedro', notes: 'Interessado em financiamento.' },
-    { id: '4', name: 'Lucas Freitas', phone: '(11) 99999-0104', vehicle: 'Chevrolet S10 2023', value: 209900, source: 'Meta Ads', stage: stages[3], owner: 'Juliana', notes: 'Confirmar test-drive antes da visita.' },
-    { id: '5', name: 'João Pedro', phone: '(11) 99999-0105', vehicle: 'Honda HR-V 2023', value: 154900, source: 'WhatsApp', stage: stages[4], owner: 'Pedro', notes: 'Aguardando avaliação do veículo de troca.' },
-    { id: '6', name: 'Carla Mendes', phone: '(11) 99999-0106', vehicle: 'Fiat Pulse 2023', value: 99900, source: 'Instagram', stage: stages[5], owner: 'Juliana', notes: 'Venda demonstrativa concluída.' },
+    { id: '1', name: 'Marcos Costa', phone: '(11) 99999-0101', vehicle: 'Jeep Compass 2023', value: 148900, source: 'Meta Ads', stage: stages[0], owner: 'Pedro', iaPaused: false, notes: 'Busca SUV para a família. Tem veículo na troca.' },
+    { id: '2', name: 'Ana Souza', phone: '(11) 99999-0102', vehicle: 'Volkswagen T-Cross 2024', value: 129900, source: 'Instagram', stage: stages[1], owner: 'Juliana', iaPaused: false, notes: 'Prefere atendimento no período da tarde.' },
+    { id: '3', name: 'Rafael Alves', phone: '(11) 99999-0103', vehicle: 'Toyota Corolla 2022', value: 119900, source: 'WhatsApp', stage: stages[2], owner: 'Pedro', iaPaused: false, notes: 'Interessado em financiamento.' },
+    { id: '4', name: 'Lucas Freitas', phone: '(11) 99999-0104', vehicle: 'Chevrolet S10 2023', value: 209900, source: 'Meta Ads', stage: stages[3], owner: 'Juliana', iaPaused: false, notes: 'Confirmar test-drive antes da visita.' },
+    { id: '5', name: 'João Pedro', phone: '(11) 99999-0105', vehicle: 'Honda HR-V 2023', value: 154900, source: 'WhatsApp', stage: stages[4], owner: 'Pedro', iaPaused: false, notes: 'Aguardando avaliação do veículo de troca.' },
+    { id: '6', name: 'Carla Mendes', phone: '(11) 99999-0106', vehicle: 'Fiat Pulse 2023', value: 99900, source: 'Instagram', stage: stages[5], owner: 'Juliana', iaPaused: false, notes: 'Venda demonstrativa concluída.' },
   ],
   memories: [{ id: 'm1', title: 'Sobre a loja', content: 'Atendemos clientes interessados em veículos seminovos. Confirme disponibilidade, valores e condições com a equipe comercial.', date: '', type: 'Empresa' }, { id: 'm2', title: 'Diretrizes de atendimento', content: 'Pergunte o nome, o veículo de interesse e se há um carro na troca. Nunca prometa aprovação de crédito ou descontos sem confirmação.', date: '', type: 'Atendimento' }],
   events: [], posts: [], team: [{ id: 't1', title: 'Pedro', content: 'pedro@example.com', date: '', type: 'Vendedor' }, { id: 't2', title: 'Juliana', content: 'juliana@example.com', date: '', type: 'Gestor' }], messages: {},
@@ -35,3 +40,19 @@ export const initialState: State = {
   settings: { store: 'Minha loja', email: '', timezone: 'America/Sao_Paulo' }, evolution: { instance: '', status: 'desconectado', numero: '' },
 };
 export const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+const TIPOS: MessageType[] = ['texto', 'audio', 'imagem', 'video', 'documento', 'figurinha', 'localizacao', 'contato', 'outro'];
+
+/** Linha do banco → formato da tela. Usado no carregamento do servidor e nos
+ * eventos do Realtime, que trazem a linha crua. */
+export const paraContato = (c: Tables<'contatos'>): Contact => ({
+  id: c.id, name: c.nome, phone: c.telefone, vehicle: c.veiculo, value: Number(c.valor), source: c.origem,
+  stage: c.etapa, owner: c.responsavel, notes: c.notas, iaPaused: c.ia_pausada,
+});
+
+export const paraMensagem = (m: Pick<Tables<'mensagens'>, 'id' | 'contato_id' | 'autor' | 'conteudo' | 'tipo' | 'status' | 'criada_em'>): Message => ({
+  id: m.id, contactId: m.contato_id,
+  author: m.autor === 'cliente' || m.autor === 'agente' ? m.autor : 'loja',
+  content: m.conteudo, type: TIPOS.includes(m.tipo as MessageType) ? m.tipo as MessageType : 'outro',
+  status: m.status, at: m.criada_em,
+});

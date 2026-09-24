@@ -18,7 +18,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
       titulo="Entrar no AutoGrowth"
       descricao="Acesse o workspace da sua loja."
       rotulo="Entrar"
-      rodape={<>Ainda não tem conta? <Link href="/criar-conta">Criar conta</Link></>}
+      rodape={<>Ainda não é cliente? <Link href="/#contato">Agende uma demonstração</Link></>}
     >
       <input type="hidden" name="proximo" value={destino} />
       <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>

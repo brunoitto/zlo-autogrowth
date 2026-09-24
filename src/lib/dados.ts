@@ -1,6 +1,8 @@
 import { clienteServidor } from './supabase/server';
-import type { Conexao, Contact, Entry, State, Vehicle, VehicleStatus } from '@/components/workspace/data';
+import { paraContato, paraMensagem, type Conexao, type Entry, type Message, type State, type Vehicle, type VehicleStatus } from '@/components/workspace/data';
 import type { Loja } from './sessao';
+
+const MENSAGENS_MAXIMO = 3000;
 
 type LinhaRegistro = { id: string; colecao: string; titulo: string; conteudo: string; data: string | null; tipo: string };
 
@@ -29,7 +31,9 @@ export async function carregarWorkspace(loja: Loja): Promise<State> {
   const [contatos, registros, mensagens, agente, conexao, veiculos] = await Promise.all([
     supabase.from('contatos').select('*').order('criado_em', { ascending: true }),
     supabase.from('registros').select('*').order('criado_em', { ascending: true }),
-    supabase.from('mensagens').select('contato_id, conteudo').order('criada_em', { ascending: true }),
+    // As mais recentes primeiro, com teto: uma loja com anos de conversa não
+    // pode carregar tudo a cada abertura do painel.
+    supabase.from('mensagens').select('id, contato_id, autor, conteudo, tipo, status, criada_em').order('criada_em', { ascending: false }).limit(MENSAGENS_MAXIMO),
     supabase.from('agentes').select('*').maybeSingle(),
     supabase.from('conexoes').select('*').maybeSingle(),
     supabase.from('veiculos').select('*').order('criado_em', { ascending: false }),
@@ -38,8 +42,8 @@ export async function carregarWorkspace(loja: Loja): Promise<State> {
   const linhas = (registros.data ?? []) as LinhaRegistro[];
   const porColecao = (colecao: string) => linhas.filter(l => l.colecao === colecao).map(paraEntrada);
 
-  const conversas: Record<string, string[]> = {};
-  for (const m of mensagens.data ?? []) (conversas[m.contato_id] ??= []).push(m.conteudo);
+  const conversas: Record<string, Message[]> = {};
+  for (const m of (mensagens.data ?? []).reverse()) (conversas[m.contato_id] ??= []).push(paraMensagem(m));
 
   return {
     lojaId: loja.id,
@@ -60,17 +64,7 @@ export async function carregarWorkspace(loja: Loja): Promise<State> {
       description: v.descricao,
       photos: v.fotos ?? [],
     })),
-    contacts: (contatos.data ?? []).map((c): Contact => ({
-      id: c.id,
-      name: c.nome,
-      phone: c.telefone,
-      vehicle: c.veiculo,
-      value: Number(c.valor),
-      source: c.origem,
-      stage: c.etapa,
-      owner: c.responsavel,
-      notes: c.notas,
-    })),
+    contacts: (contatos.data ?? []).map(paraContato),
     memories: porColecao('memoria'),
     events: porColecao('evento'),
     posts: porColecao('post'),
