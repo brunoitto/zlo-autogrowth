@@ -29,7 +29,7 @@ export default async function LojaAdminPage({ params, searchParams }: {
     ['Cliente desde', data(loja.criada_em)],
     ['Fuso horário', loja.timezone],
     ['WhatsApp', conexao.status === 'conectado' ? `${telefone(conexao.numero ?? '')} · conectado ${dataHora(conexao.conectado_em)}` : conexao.status === 'aguardando_qr' ? 'Aguardando leitura do QR' : 'Não conectado'],
-    ['Instância Evolution', conexao.instancia || '—'],
+    ['Instância WhatsApp', conexao.instancia || '—'],
     ['Contatos no CRM', `${totais.contatos} (${totais.vendas} vendas concluídas)`],
     ['Mensagens registradas', String(totais.mensagens)],
     ['Registros na memória', String(totais.memorias)],
