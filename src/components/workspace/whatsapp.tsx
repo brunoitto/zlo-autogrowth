@@ -82,8 +82,8 @@ export function ConexaoWhatsapp({ inicial }: { inicial: ConexaoInicial }) {
 
   if (status === 'conectado') {
     return <div className="ws-form">
-      <div className="ws-qr-ok"><span><Check size={26}/></span><div><strong>WhatsApp conectado</strong><p>{numero ? formatarNumero(numero) : 'Número confirmado pela instância.'}</p></div></div>
-      <div className="ws-info"><ShieldCheck size={18}/><p>As conversas deste número passam a chegar ao painel assim que o recebimento de mensagens for ativado. A instância fica na infraestrutura da ZLO; nenhuma credencial é guardada no seu navegador.</p></div>
+      <div className="ws-qr-ok"><span><Check size={26}/></span><div><strong>WhatsApp conectado</strong><p>{numero ? formatarNumero(numero) : 'Seu WhatsApp está conectado.'}</p></div></div>
+      <div className="ws-info"><ShieldCheck size={18}/><p>As conversas deste número passam a chegar ao painel assim que o recebimento de mensagens for ativado. Você pode desconectar sua conta a qualquer momento.</p></div>
       {erro && <p className="ws-erro" role="alert">{erro}</p>}
       {/* Com o celular já pareado, conectar de novo não pede QR: só regrava
           o webhook na Evolution. É o conserto para instância que ficou sem
@@ -118,6 +118,6 @@ export function ConexaoWhatsapp({ inicial }: { inicial: ConexaoInicial }) {
       {qr ? 'Gerar outro código' : 'Gerar QR Code'}
     </button>
 
-    <div className="ws-info"><ShieldCheck size={18}/><p>A instância roda na infraestrutura da ZLO. Você não precisa informar endereço de servidor nem chave de API — nada disso passa pelo seu navegador.</p></div>
+    <div className="ws-info"><ShieldCheck size={18}/><p>Leia o QR Code com o WhatsApp da sua loja para conectar sua conta. Não é necessário informar sua senha.</p></div>
   </div>;
 }
