@@ -6,7 +6,7 @@ import { exigirLoja } from '@/lib/sessao';
 import { enviarTexto } from '@/lib/evolution';
 import { normalizarVeiculo } from '@/lib/veiculos';
 import { responderPainel } from '@/lib/assistente';
-import { MAX_FOTOS, type Agent, type Contact, type Entry, type Vehicle } from '@/components/workspace/data';
+import { MAX_FOTOS, categoriasSolicitacao, paraSolicitacao, type Agent, type Solicitacao, type Contact, type Entry, type Vehicle } from '@/components/workspace/data';
 
 export type Colecao = 'memoria' | 'evento' | 'post' | 'equipe';
 export type Resultado = { ok: true } | { ok: false; erro: string };
@@ -246,4 +246,21 @@ export async function perguntarAssistente(historico: { role: string; content: st
   }));
   if (turnos[turnos.length - 1].autor !== 'usuario' || !turnos[turnos.length - 1].conteudo.trim()) return falha('Escreva uma pergunta.');
   return responderPainel(loja.id, loja.email || 'a equipe', turnos);
+}
+
+/** Abre uma solicitação para a equipe da ZLO. Status, resposta e prazo são do
+ * banco: o insert só aceita os campos do formulário. */
+export async function abrirSolicitacao(categoria: string, titulo: string, descricao: string, urgente: boolean): Promise<{ ok: true; solicitacao: Solicitacao } | { ok: false; erro: string }> {
+  const { loja, supabase } = await contexto();
+  if (!(categoria in categoriasSolicitacao)) return falha('Escolha o assunto.');
+  if (titulo.trim().length < 3) return falha('Dê um título curto para o pedido.');
+  if (!descricao.trim()) return falha('Descreva o que você precisa.');
+
+  const { data, error } = await supabase.from('solicitacoes').insert({
+    loja_id: loja.id, categoria, titulo: titulo.trim().slice(0, 120), descricao: descricao.trim().slice(0, 4000),
+    prioridade: urgente ? 'urgente' : 'normal',
+  }).select('*').single();
+
+  if (error) return falhaDoBanco(error, 'abrir a solicitação');
+  return { ok: true, solicitacao: paraSolicitacao(data) };
 }

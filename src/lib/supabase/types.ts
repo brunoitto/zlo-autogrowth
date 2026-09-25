@@ -560,6 +560,62 @@ export type Database = {
           },
         ]
       }
+      solicitacoes: {
+        Row: {
+          atualizado_em: string
+          autor_id: string | null
+          categoria: string
+          concluida_em: string | null
+          criado_em: string
+          descricao: string
+          id: string
+          loja_id: string
+          prazo: string
+          prioridade: string
+          resposta: string
+          status: string
+          titulo: string
+        }
+        Insert: {
+          atualizado_em?: string
+          autor_id?: string | null
+          categoria: string
+          concluida_em?: string | null
+          criado_em?: string
+          descricao: string
+          id?: string
+          loja_id: string
+          prazo?: string
+          prioridade?: string
+          resposta?: string
+          status?: string
+          titulo: string
+        }
+        Update: {
+          atualizado_em?: string
+          autor_id?: string | null
+          categoria?: string
+          concluida_em?: string | null
+          criado_em?: string
+          descricao?: string
+          id?: string
+          loja_id?: string
+          prazo?: string
+          prioridade?: string
+          resposta?: string
+          status?: string
+          titulo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solicitacoes_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       veiculos: {
         Row: {
           ano_fabricacao: number
@@ -734,6 +790,28 @@ export type Database = {
       agente_pode_responder: {
         Args: { p_loja: string }
         Returns: { gasto_mes: number; limite: number | null; modelo: string; motivo: string; pode: boolean; temperatura: number }[]
+      }
+      admin_atualizar_solicitacao: {
+        Args: { p_id: string; p_resposta: string; p_status: string }
+        Returns: undefined
+      }
+      admin_solicitacoes: {
+        Args: never
+        Returns: {
+          autor_email: string
+          categoria: string
+          concluida_em: string
+          criado_em: string
+          descricao: string
+          id: string
+          loja_id: string
+          loja_nome: string
+          prazo: string
+          prioridade: string
+          resposta: string
+          status: string
+          titulo: string
+        }[]
       }
       eh_admin: { Args: never; Returns: boolean }
       fotos_do_veiculo: {

@@ -94,5 +94,11 @@ html[data-theme="light"] .ws-nav-group>a.selected,html[data-theme="light"] .ws-t
 html[data-theme="light"] .ws-intelligence-banner{background:#fff1e9;border-color:#e8caba}
 html[data-theme="light"] .ws-intelligence-banner h2{color:#71351f}
 html[data-theme="light"] .ws-intelligence-banner p,html[data-theme="light"] .ws-intelligence-banner .ws-overline{color:#805944}
-html[data-theme="light"] .ws-brand .brand-logo{background:#111214;border-radius:4px}
 @media(max-width:600px){.ws-topbar{height:auto;min-height:65px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}.ws-topbar .ws-top-actions{gap:10px;flex-wrap:wrap}.ws-theme-selector select{min-height:36px}}
+.ws-sol-urgente{flex-direction:row!important;align-items:center;gap:8px}
+.ws-sol-lista{display:grid;gap:12px}
+.ws-sol{padding:16px;background:var(--theme-raised,#1a1b1e);border:1px solid var(--ws-border);border-radius:8px}
+.ws-sol-topo{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ws-sol-topo small{color:var(--theme-muted,#8f929c);font-size:12px}
+.ws-sol h3{margin:10px 0 4px;font-size:15px}.ws-sol>p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--theme-muted,#b4b7c0);font-size:14px}
+.ws-sol-resposta{margin-top:12px;padding:12px;border-left:3px solid var(--ws-orange);background:var(--theme-surface,#101216);border-radius:0 6px 6px 0}.ws-sol-resposta p{margin:4px 0 0;white-space:pre-wrap;font-size:14px}
+.ws-tag.ws-sol-alerta{color:#ff8a6a;border-color:#7a3a2a}

@@ -7,6 +7,7 @@ import { ehEtapa, type LeadCrm } from './crm';
 export type LojaAdmin = Database['public']['Functions']['admin_lojas']['Returns'][number];
 export type UsoDiario = Database['public']['Functions']['admin_uso_diario']['Returns'][number];
 export type ModeloIA = Database['public']['Tables']['modelos_ia']['Row'];
+export type SolicitacaoAdmin = Database['public']['Functions']['admin_solicitacoes']['Returns'][number];
 
 export type Membro = { email: string; papel: string; criado_em: string; ultimo_acesso: string | null };
 export type AgenteAdmin = {
@@ -143,4 +144,11 @@ export async function carregarCrm(): Promise<LeadCrm[]> {
     valor: l.valor === null ? null : Number(l.valor),
     notas: Number(l.notas),
   }));
+}
+
+export async function carregarSolicitacoes(): Promise<SolicitacaoAdmin[]> {
+  const { supabase } = await exigirAdmin();
+  const { data, error } = await supabase.rpc('admin_solicitacoes');
+  falhou(error, 'as solicitações');
+  return data ?? [];
 }

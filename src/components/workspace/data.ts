@@ -2,7 +2,7 @@ export const navigation = [
   { label: 'WORKSPACE', items: [{ id: 'inicio', label: 'Início', icon: 'home' }, { id: 'memoria', label: 'Memória', icon: 'database' }, { id: 'assistente', label: 'Assistente ZLO', icon: 'sparkles' }, { id: 'assistente-whatsapp', label: 'Assistente no WhatsApp', icon: 'phone' }, { id: 'agentes', label: 'Agentes de IA', icon: 'bot' }] },
   { label: 'OPERAÇÃO', items: [{ id: 'atendimento', label: 'Atendimento', icon: 'message' }, { id: 'pipeline', label: 'Pipeline CRM', icon: 'kanban' }, { id: 'contatos', label: 'Contatos', icon: 'users' }, { id: 'estoque', label: 'Estoque', icon: 'car' }, { id: 'fipe', label: 'Tabela FIPE', icon: 'tag' }, { id: 'agenda', label: 'Agenda', icon: 'calendar' }, { id: 'configuracoes', label: 'Configurações', icon: 'settings' }] },
   { label: 'MARKETING', items: [{ id: 'planejador', label: 'Planejador social', icon: 'send' }, { id: 'calendario', label: 'Calendário', icon: 'calendar' }] },
-  { label: 'GESTÃO', items: [{ id: 'conexoes', label: 'Conexões', icon: 'plug' }, { id: 'equipes', label: 'Equipes', icon: 'team' }, { id: 'plano', label: 'Plano e uso', icon: 'chart' }] },
+  { label: 'GESTÃO', items: [{ id: 'conexoes', label: 'Conexões', icon: 'plug' }, { id: 'equipes', label: 'Equipes', icon: 'team' }, { id: 'solicitacoes', label: 'Solicitações', icon: 'inbox' }, { id: 'plano', label: 'Plano e uso', icon: 'chart' }] },
 ];
 export const stages = ['Novo lead', 'Em atendimento', 'Qualificado', 'Visita agendada', 'Negociação', 'Venda concluída', 'Perdido'];
 import type { Tables } from '@/lib/supabase/types';
@@ -23,12 +23,17 @@ export const MAX_FOTOS = 12;
 export const fotoUrl = (caminho: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/veiculos/${caminho.split('/').map(encodeURIComponent).join('/')}`;
 /** Número autorizado a conversar com a assistente pelo WhatsApp. canEdit: pode cadastrar e alterar dados, não só consultar. */
 export type AssistantNumber = { id: string; name: string; phone: string; canEdit: boolean };
+/** Pedido da loja para a equipe da ZLO, respondido em até 48h. */
+export type Solicitacao = { id: string; category: string; title: string; description: string; priority: 'normal' | 'urgente'; status: string; answer: string; deadline: string; createdAt: string; doneAt: string | null };
+export const categoriasSolicitacao: Record<string, string> = { agente_ia: 'Agente de IA', site: 'Site', trafego: 'Tráfego pago', social: 'Social media', criativos: 'Criativos', sistema: 'Sistema / painel', outro: 'Outro' };
+export const statusSolicitacao: Record<string, string> = { aberta: 'Aberta', em_andamento: 'Em andamento', concluida: 'Concluída', cancelada: 'Cancelada' };
 export type Conexao = { instance: string; status: 'desconectado' | 'aguardando_qr' | 'conectado'; numero: string };
-export type State = { lojaId: string; role: string; assistantNumbers: AssistantNumber[]; contacts: Contact[]; vehicles: Vehicle[]; memories: Entry[]; events: Entry[]; posts: Entry[]; team: Entry[]; messages: Record<string, Message[]>; agent: Agent; settings: { store: string; email: string; timezone: string }; evolution: Conexao };
+export type State = { lojaId: string; role: string; assistantNumbers: AssistantNumber[]; requests: Solicitacao[]; contacts: Contact[]; vehicles: Vehicle[]; memories: Entry[]; events: Entry[]; posts: Entry[]; team: Entry[]; messages: Record<string, Message[]>; agent: Agent; settings: { store: string; email: string; timezone: string }; evolution: Conexao };
 export const initialState: State = {
   lojaId: '',
   role: '',
   assistantNumbers: [],
+  requests: [],
   vehicles: [],
   contacts: [
     { id: '1', name: 'Marcos Costa', phone: '(11) 99999-0101', vehicle: 'Jeep Compass 2023', value: 148900, source: 'Meta Ads', stage: stages[0], owner: 'Pedro', iaPaused: false, notes: 'Busca SUV para a família. Tem veículo na troca.' },
@@ -59,4 +64,10 @@ export const paraMensagem = (m: Pick<Tables<'mensagens'>, 'id' | 'contato_id' | 
   author: m.autor === 'cliente' || m.autor === 'agente' ? m.autor : 'loja',
   content: m.conteudo, type: TIPOS.includes(m.tipo as MessageType) ? m.tipo as MessageType : 'outro',
   status: m.status, at: m.criada_em,
+});
+
+export const paraSolicitacao = (s: Tables<'solicitacoes'>): Solicitacao => ({
+  id: s.id, category: s.categoria, title: s.titulo, description: s.descricao,
+  priority: s.prioridade === 'urgente' ? 'urgente' : 'normal', status: s.status, answer: s.resposta,
+  deadline: s.prazo, createdAt: s.criado_em, doneAt: s.concluida_em,
 });

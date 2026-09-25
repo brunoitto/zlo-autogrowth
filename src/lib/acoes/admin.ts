@@ -84,3 +84,16 @@ export async function salvarModelo(id: string, nome: string, entrada: number, sa
   revalidatePath('/admin', 'layout');
   return ok;
 }
+
+const STATUS_SOLICITACAO = ['aberta', 'em_andamento', 'concluida', 'cancelada'];
+
+export async function atualizarSolicitacao(id: string, status: string, resposta: string): Promise<Resultado> {
+  const { supabase } = await exigirAdmin();
+  if (!uuid(id) || !STATUS_SOLICITACAO.includes(status)) return falha('Dados inválidos.');
+
+  const { error } = await supabase.rpc('admin_atualizar_solicitacao', { p_id: id, p_status: status, p_resposta: texto(resposta, 4000) });
+  if (error) return falhaDoBanco(error, 'atualizar a solicitação');
+  revalidatePath('/admin/solicitacoes');
+  revalidatePath('/dashboard', 'layout');
+  return ok;
+}
