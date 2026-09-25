@@ -5,6 +5,7 @@ import { clienteServidor } from '@/lib/supabase/server';
 import { exigirLoja } from '@/lib/sessao';
 import { enviarTexto } from '@/lib/evolution';
 import { normalizarVeiculo } from '@/lib/veiculos';
+import { responderPainel } from '@/lib/assistente';
 import { MAX_FOTOS, type Agent, type Contact, type Entry, type Vehicle } from '@/components/workspace/data';
 
 export type Colecao = 'memoria' | 'evento' | 'post' | 'equipe';
@@ -231,4 +232,18 @@ export async function salvarConfiguracoes(nome: string, email: string, timezone:
   if (error) return falhaDoBanco(error, 'salvar as configurações');
   atualizarPainel();
   return ok;
+}
+
+/** Pergunta à Assistente ZLO do painel. O histórico da conversa fica no
+ * navegador e vem junto em cada pergunta — é limitado e truncado aqui, já que
+ * cada caractere vira token pago. */
+export async function perguntarAssistente(historico: { role: string; content: string }[]): Promise<{ ok: true; texto: string } | { ok: false; erro: string }> {
+  const loja = await exigirLoja();
+  if (!Array.isArray(historico) || !historico.length) return falha('Escreva uma pergunta.');
+  const turnos = historico.slice(-20).map(m => ({
+    autor: m?.role === 'user' ? 'usuario' : 'assistente',
+    conteudo: String(m?.content ?? '').slice(0, 4000),
+  }));
+  if (turnos[turnos.length - 1].autor !== 'usuario' || !turnos[turnos.length - 1].conteudo.trim()) return falha('Escreva uma pergunta.');
+  return responderPainel(loja.id, loja.email || 'a equipe', turnos);
 }
