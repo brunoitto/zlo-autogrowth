@@ -35,7 +35,7 @@ export const initialState: State = {
   role: '',
   assistantNumbers: [],
   knowledge: [],
-  interview: { respostas: {}, status: 'pendente', enviada_em: null, gerada_em: null },
+  interview: { respostas: {}, conversa: [], status: 'pendente', enviada_em: null, gerada_em: null },
   requests: [],
   vehicles: [],
   contacts: [

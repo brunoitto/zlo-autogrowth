@@ -676,6 +676,7 @@ export type Database = {
         Row: {
           atualizado_em: string
           atualizado_por: string | null
+          conversa: Json
           enviada_em: string | null
           gerada_em: string | null
           loja_id: string
@@ -685,6 +686,7 @@ export type Database = {
         Insert: {
           atualizado_em?: string
           atualizado_por?: string | null
+          conversa?: Json
           enviada_em?: string | null
           gerada_em?: string | null
           loja_id: string
@@ -694,6 +696,7 @@ export type Database = {
         Update: {
           atualizado_em?: string
           atualizado_por?: string | null
+          conversa?: Json
           enviada_em?: string | null
           gerada_em?: string | null
           loja_id?: string
@@ -926,7 +929,7 @@ export type Database = {
       }
       admin_entrevista: {
         Args: { p_loja: string }
-        Returns: { atualizado_em: string; atualizado_por: string | null; enviada_em: string | null; gerada_em: string | null; loja_id: string; respostas: Json; status: string }[]
+        Returns: { atualizado_em: string; atualizado_por: string | null; conversa: Json; enviada_em: string | null; gerada_em: string | null; loja_id: string; respostas: Json; status: string }[]
       }
       admin_salvar_entrevista: {
         Args: { p_loja: string; p_respostas: Json }
@@ -939,6 +942,14 @@ export type Database = {
       salvar_conhecimento_loja: {
         Args: { p_conteudo: string; p_id: string }
         Returns: undefined
+      }
+      salvar_conversa_entrevista: {
+        Args: { p_concluir: boolean; p_conversa: Json; p_loja: string; p_respostas: Json }
+        Returns: undefined
+      }
+      preencher_conhecimento_servidor: {
+        Args: { p_arquivos: Json; p_loja: string; p_origem: string }
+        Returns: number
       }
       salvar_entrevista: {
         Args: { p_enviar: boolean; p_loja: string; p_respostas: Json }

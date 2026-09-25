@@ -8,7 +8,7 @@ import { etapas, obrigatorias, statusEntrevista, type Entrevista as Dados } from
 
 type Props =
   | { modo: 'admin'; lojaId: string; inicial: Dados }
-  | { modo: 'loja'; podeEditar: boolean; inicial: Dados; onEnviada?: () => void };
+  | { modo: 'loja'; podeEditar: boolean; inicial: Dados; onSalvo?: (respostas: Dados['respostas'], status: Dados['status']) => void };
 
 const total = etapas.reduce((n, e) => n + e.perguntas.length, 0);
 const dataHora = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -36,8 +36,9 @@ export function Entrevista(props: Props) {
     if (!sujo || !editavel) return;
     iniciar(async () => {
       const r = await gravar(false);
-      if (r.ok) setSujo(false);
-      else setRetorno({ ok: false, texto: r.erro });
+      if (!r.ok) { setRetorno({ ok: false, texto: r.erro }); return; }
+      setSujo(false);
+      if (props.modo === 'loja') props.onSalvo?.(respostas, status);
     });
   }
 
@@ -47,18 +48,17 @@ export function Entrevista(props: Props) {
       const r = await gravar(enviar);
       if (!r.ok) { setRetorno({ ok: false, texto: r.erro }); return; }
       setSujo(false);
-      if (enviar) {
-        setStatus('enviada');
-        setRetorno({ ok: true, texto: 'Entrevista enviada! A equipe ZLO vai montar a base de conhecimento da sua loja.' });
-        if (props.modo === 'loja') props.onEnviada?.();
-      } else setRetorno({ ok: true, texto: 'Respostas salvas.' });
+      const novo = enviar ? 'enviada' : status;
+      setStatus(novo);
+      setRetorno({ ok: true, texto: enviar ? 'Respostas enviadas! A base de conhecimento está sendo montada — os arquivos aparecem em alguns minutos.' : 'Respostas salvas.' });
+      if (props.modo === 'loja') props.onSalvo?.(respostas, novo);
     });
   }
 
   return <section className="ws-card kb-entrevista">
     <div className="ws-card-header">
       <div>
-        <h2>Entrevista da loja</h2>
+        <h2>Respostas organizadas</h2>
         <p>{respondidas} de {total} respondidas{props.inicial.enviada_em && ` · enviada em ${dataHora(props.inicial.enviada_em)}`}{props.inicial.gerada_em && ` · base gerada em ${dataHora(props.inicial.gerada_em)}`}</p>
       </div>
       <span className={`ws-tag ${status === 'gerada' ? 'green' : ''}`}>{statusEntrevista[status]}</span>
@@ -96,7 +96,7 @@ export function Entrevista(props: Props) {
         <button type="button" className="ws-button secondary" disabled={passo === 0} onClick={() => irPara(passo - 1)}><ArrowLeft size={15}/> Anterior</button>
         {editavel && !ultima && <button type="button" className="ws-button secondary" disabled={salvando} onClick={() => salvar(false)}>{salvando ? <Loader2 size={15} className="ws-girando"/> : <Save size={15}/>} Salvar</button>}
         {ultima
-          ? editavel && <button type="submit" className="ws-button" disabled={salvando}>{salvando ? <Loader2 size={15} className="ws-girando"/> : props.modo === 'loja' ? <Send size={15}/> : <Check size={15}/>} {props.modo === 'loja' ? (status === 'pendente' ? 'Enviar para a ZLO' : 'Reenviar respostas') : 'Salvar respostas'}</button>
+          ? editavel && <button type="submit" className="ws-button" disabled={salvando}>{salvando ? <Loader2 size={15} className="ws-girando"/> : props.modo === 'loja' ? <Send size={15}/> : <Check size={15}/>} {props.modo === 'loja' ? (status === 'pendente' ? 'Enviar e montar a base' : 'Reenviar e atualizar a base') : 'Salvar respostas'}</button>
           : <button type="submit" className="ws-button">Próxima <ArrowRight size={15}/></button>}
       </div>
     </form>

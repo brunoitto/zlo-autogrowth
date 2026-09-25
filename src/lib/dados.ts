@@ -42,7 +42,7 @@ export async function carregarWorkspace(loja: Loja): Promise<State> {
     supabase.from('solicitacoes').select('*').order('criado_em', { ascending: false }).limit(200),
     // O RLS já esconde os arquivos de nível interno.
     supabase.from('conhecimento').select('id, caminho, conteudo, nivel, origem, atualizado_em').order('caminho'),
-    supabase.from('entrevistas').select('respostas, status, enviada_em, gerada_em').maybeSingle(),
+    supabase.from('entrevistas').select('respostas, conversa, status, enviada_em, gerada_em').maybeSingle(),
   ]);
 
   const linhas = (registros.data ?? []) as LinhaRegistro[];

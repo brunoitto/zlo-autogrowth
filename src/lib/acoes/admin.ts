@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { exigirAdmin } from '@/lib/admin';
-import { caminhoValido, ehNivel, limparRespostas, modelos, paraEntrevista } from '@/lib/conhecimento';
-import { gerarBase } from '@/lib/conhecimento-ia';
+import { caminhoValido, ehNivel, limparRespostas, modelos } from '@/lib/conhecimento';
+import { gerarEGravarBase } from '@/lib/conhecimento-ia';
 import type { Resultado } from './workspace';
 
 const ok: Resultado = { ok: true };
@@ -155,28 +155,10 @@ export async function salvarEntrevistaAdmin(lojaId: string, respostas: Record<st
 /** Preenche a base a partir da entrevista. Arquivos editados à mão (por
  * admin ou loja) não são sobrescritos — o banco garante. */
 export async function gerarBaseAdmin(lojaId: string): Promise<Resultado & { gravados?: number }> {
-  const { supabase } = await exigirAdmin();
+  await exigirAdmin();
   if (!uuid(lojaId)) return falha('Loja inválida.');
-
-  const [detalhe, entrevista] = await Promise.all([
-    supabase.rpc('admin_loja', { p_loja: lojaId }),
-    supabase.rpc('admin_entrevista', { p_loja: lojaId }),
-  ]);
-  const loja = (detalhe.data as { loja?: { nome: string; modelo_assistente: string | null } } | null)?.loja;
-  if (!loja) return falha('Loja não encontrada.');
-  const { respostas } = paraEntrevista(entrevista.data?.[0] ?? null);
-  if (!Object.keys(respostas).length) return falha('A entrevista ainda não tem respostas.');
-
-  const gerado = await gerarBase(lojaId, loja.nome, loja.modelo_assistente, respostas);
-  if (!gerado.ok) return falha(gerado.erro);
-
-  // Esqueleto primeiro: garante as pastas que a IA não preencheu.
-  const estrutura = await supabase.rpc('admin_preencher_conhecimento', { p_loja: lojaId, p_arquivos: modelos, p_origem: 'modelo' });
-  if (estrutura.error) return falhaDoBanco(estrutura.error, 'criar a estrutura da base');
-  const { data, error } = await supabase.rpc('admin_preencher_conhecimento', { p_loja: lojaId, p_arquivos: gerado.arquivos, p_origem: 'ia' });
-  if (error) return falhaDoBanco(error, 'gravar a base gerada');
-  await supabase.rpc('admin_marcar_entrevista_gerada', { p_loja: lojaId });
-
+  const r = await gerarEGravarBase(lojaId);
+  if (!r.ok) return falha(r.erro);
   revalidarConhecimento(lojaId);
-  return { ok: true, gravados: data ?? 0 };
+  return r;
 }

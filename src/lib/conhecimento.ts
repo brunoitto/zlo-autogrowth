@@ -6,7 +6,8 @@ export type Nivel = 'basico' | 'profundo' | 'interno';
 export type Origem = 'modelo' | 'ia' | 'admin' | 'lojista';
 export type ArquivoConhecimento = { id: string; caminho: string; conteudo: string; nivel: Nivel; origem: Origem; atualizado_em: string };
 export type StatusEntrevista = 'pendente' | 'enviada' | 'gerada';
-export type Entrevista = { respostas: Record<string, string>; status: StatusEntrevista; enviada_em: string | null; gerada_em: string | null };
+export type Turno = { autor: 'ia' | 'loja'; texto: string };
+export type Entrevista = { respostas: Record<string, string>; conversa: Turno[]; status: StatusEntrevista; enviada_em: string | null; gerada_em: string | null };
 
 export const niveis: Record<Nivel, { rotulo: string; descricao: string }> = {
   basico: { rotulo: 'Básico', descricao: 'A loja lê e edita.' },
@@ -167,7 +168,7 @@ export function limparRespostas(entrada: unknown): Record<string, string> {
 }
 
 type LinhaArquivo = { id: string; caminho: string; conteudo: string; nivel: string; origem: string; atualizado_em: string };
-type LinhaEntrevista = { respostas: unknown; status: string; enviada_em: string | null; gerada_em: string | null };
+type LinhaEntrevista = { respostas: unknown; conversa?: unknown; status: string; enviada_em: string | null; gerada_em: string | null };
 
 /** O check das colunas já restringe os valores; o tipo gerado devolve string. */
 export const paraArquivo = (l: LinhaArquivo): ArquivoConhecimento => ({
@@ -178,7 +179,18 @@ export const paraArquivo = (l: LinhaArquivo): ArquivoConhecimento => ({
 
 export const paraEntrevista = (l: LinhaEntrevista | null): Entrevista => ({
   respostas: limparRespostas(l?.respostas),
+  conversa: limparConversa(l?.conversa),
   status: l?.status === 'enviada' || l?.status === 'gerada' ? l.status : 'pendente',
   enviada_em: l?.enviada_em ?? null,
   gerada_em: l?.gerada_em ?? null,
 });
+
+export const CONVERSA_MAXIMA = 300;
+
+export function limparConversa(entrada: unknown): Turno[] {
+  if (!Array.isArray(entrada)) return [];
+  return entrada
+    .filter((t): t is Turno => (t?.autor === 'ia' || t?.autor === 'loja') && typeof t?.texto === 'string')
+    .map(t => ({ autor: t.autor, texto: t.texto.slice(0, 8000) }))
+    .slice(-CONVERSA_MAXIMA);
+}
