@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type Ref
 import { CarFront, Check, Gauge, ImagePlus, Loader2, Pencil, Search, Star, Trash2, X } from 'lucide-react';
 import { MAX_FOTOS, fotoUrl, fuels, money, transmissions, vehicleStatus, type Vehicle, type VehicleStatus } from './data';
 import { descartarFotos, enviarFoto } from './fotos';
+import { marcas, modelosDa, versoesDa, type Versoes } from './catalogo';
+import { CampoSugestao } from './sugestao';
 import { removerVeiculo, salvarVeiculo, type Resultado } from '@/lib/acoes/workspace';
 
 export type DialogoVeiculo = Vehicle | 'novo' | null;
@@ -103,6 +105,14 @@ function FormVeiculo({ lojaId, editando, vehicles, salvar, aoFecharRef, concluir
   const [enviadas, setEnviadas] = useState<string[]>([]);
   const [enviando, setEnviando] = useState(0);
   const [erro, setErro] = useState('');
+  const [marca, setMarca] = useState(editando?.brand ?? '');
+  const [modelo, setModelo] = useState(editando?.model ?? '');
+  const [versao, setVersao] = useState(editando?.version ?? '');
+  const [versoes, setVersoes] = useState<Versoes>({});
+
+  useEffect(() => {
+    import('./versoes.json').then(m => setVersoes(m.default as Versoes)).catch(() => {});
+  }, []);
 
   // Cancelar descarta tudo que foi enviado nesta abertura: nada disso chegou
   // a ser gravado no veículo.
@@ -178,10 +188,10 @@ function FormVeiculo({ lojaId, editando, vehicles, salvar, aoFecharRef, concluir
     </div>
 
     <div className="ws-form-row">
-      <label>Marca<input name="brand" required maxLength={60} autoFocus placeholder="Toyota" defaultValue={editando?.brand}/></label>
-      <label>Modelo<input name="model" required maxLength={80} placeholder="Corolla" defaultValue={editando?.model}/></label>
+      <label>Marca<CampoSugestao name="brand" required maxLength={60} autoFocus placeholder="Toyota" opcoes={marcas} value={marca} onChange={setMarca}/></label>
+      <label>Modelo<CampoSugestao name="model" required maxLength={80} placeholder="Corolla" opcoes={modelosDa(marca)} value={modelo} onChange={setModelo}/></label>
     </div>
-    <label>Versão<input name="version" maxLength={120} placeholder="2.0 XEi" defaultValue={editando?.version}/></label>
+    <label>Versão<CampoSugestao name="version" maxLength={120} placeholder="XEi 2.0 Flex 16V Aut." opcoes={versoesDa(versoes, marca, modelo)} value={versao} onChange={setVersao}/></label>
     <div className="ws-form-row">
       <label>Ano de fabricação<input name="yearMade" type="number" required min={1950} max={anoAtual + 1} defaultValue={editando?.yearMade ?? anoAtual}/></label>
       <label>Ano-modelo<input name="yearModel" type="number" required min={1950} max={anoAtual + 2} defaultValue={editando?.yearModel ?? anoAtual}/></label>

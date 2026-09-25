@@ -1,6 +1,6 @@
 export const navigation = [
-  { label: 'WORKSPACE', items: [{ id: 'inicio', label: 'Início', icon: 'home' }, { id: 'memoria', label: 'Memória', icon: 'database' }, { id: 'assistente', label: 'Assistente ZLO', icon: 'sparkles' }, { id: 'agentes', label: 'Agentes de IA', icon: 'bot' }] },
-  { label: 'OPERAÇÃO', items: [{ id: 'atendimento', label: 'Atendimento', icon: 'message' }, { id: 'pipeline', label: 'Pipeline CRM', icon: 'kanban' }, { id: 'contatos', label: 'Contatos', icon: 'users' }, { id: 'estoque', label: 'Estoque', icon: 'car' }, { id: 'agenda', label: 'Agenda', icon: 'calendar' }, { id: 'configuracoes', label: 'Configurações', icon: 'settings' }] },
+  { label: 'WORKSPACE', items: [{ id: 'inicio', label: 'Início', icon: 'home' }, { id: 'memoria', label: 'Memória', icon: 'database' }, { id: 'assistente', label: 'Assistente ZLO', icon: 'sparkles' }, { id: 'assistente-whatsapp', label: 'Assistente no WhatsApp', icon: 'phone' }, { id: 'agentes', label: 'Agentes de IA', icon: 'bot' }] },
+  { label: 'OPERAÇÃO', items: [{ id: 'atendimento', label: 'Atendimento', icon: 'message' }, { id: 'pipeline', label: 'Pipeline CRM', icon: 'kanban' }, { id: 'contatos', label: 'Contatos', icon: 'users' }, { id: 'estoque', label: 'Estoque', icon: 'car' }, { id: 'fipe', label: 'Tabela FIPE', icon: 'tag' }, { id: 'agenda', label: 'Agenda', icon: 'calendar' }, { id: 'configuracoes', label: 'Configurações', icon: 'settings' }] },
   { label: 'MARKETING', items: [{ id: 'planejador', label: 'Planejador social', icon: 'send' }, { id: 'calendario', label: 'Calendário', icon: 'calendar' }] },
   { label: 'GESTÃO', items: [{ id: 'conexoes', label: 'Conexões', icon: 'plug' }, { id: 'equipes', label: 'Equipes', icon: 'team' }, { id: 'plano', label: 'Plano e uso', icon: 'chart' }] },
 ];
@@ -21,10 +21,14 @@ export type Vehicle = { id: string; brand: string; model: string; version: strin
 export const MAX_FOTOS = 12;
 /** Bucket público: a URL é montada direto, sem ida ao servidor. */
 export const fotoUrl = (caminho: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/veiculos/${caminho.split('/').map(encodeURIComponent).join('/')}`;
+/** Número autorizado a conversar com a assistente pelo WhatsApp. canEdit: pode cadastrar e alterar dados, não só consultar. */
+export type AssistantNumber = { id: string; name: string; phone: string; canEdit: boolean };
 export type Conexao = { instance: string; status: 'desconectado' | 'aguardando_qr' | 'conectado'; numero: string };
-export type State = { lojaId: string; contacts: Contact[]; vehicles: Vehicle[]; memories: Entry[]; events: Entry[]; posts: Entry[]; team: Entry[]; messages: Record<string, Message[]>; agent: Agent; settings: { store: string; email: string; timezone: string }; evolution: Conexao };
+export type State = { lojaId: string; role: string; assistantNumbers: AssistantNumber[]; contacts: Contact[]; vehicles: Vehicle[]; memories: Entry[]; events: Entry[]; posts: Entry[]; team: Entry[]; messages: Record<string, Message[]>; agent: Agent; settings: { store: string; email: string; timezone: string }; evolution: Conexao };
 export const initialState: State = {
   lojaId: '',
+  role: '',
+  assistantNumbers: [],
   vehicles: [],
   contacts: [
     { id: '1', name: 'Marcos Costa', phone: '(11) 99999-0101', vehicle: 'Jeep Compass 2023', value: 148900, source: 'Meta Ads', stage: stages[0], owner: 'Pedro', iaPaused: false, notes: 'Busca SUV para a família. Tem veículo na troca.' },

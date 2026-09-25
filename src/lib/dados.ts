@@ -28,7 +28,7 @@ const paraEntrada = (linha: LinhaRegistro): Entry => ({
 export async function carregarWorkspace(loja: Loja): Promise<State> {
   const supabase = await clienteServidor();
 
-  const [contatos, registros, mensagens, agente, conexao, veiculos] = await Promise.all([
+  const [contatos, registros, mensagens, agente, conexao, veiculos, numerosAssistente] = await Promise.all([
     supabase.from('contatos').select('*').order('criado_em', { ascending: true }),
     supabase.from('registros').select('*').order('criado_em', { ascending: true }),
     // As mais recentes primeiro, com teto: uma loja com anos de conversa não
@@ -37,6 +37,7 @@ export async function carregarWorkspace(loja: Loja): Promise<State> {
     supabase.from('agentes').select('*').maybeSingle(),
     supabase.from('conexoes').select('*').maybeSingle(),
     supabase.from('veiculos').select('*').order('criado_em', { ascending: false }),
+    supabase.from('numeros_assistente').select('id, nome, telefone, pode_alterar').order('criado_em', { ascending: true }),
   ]);
 
   const linhas = (registros.data ?? []) as LinhaRegistro[];
@@ -47,6 +48,8 @@ export async function carregarWorkspace(loja: Loja): Promise<State> {
 
   return {
     lojaId: loja.id,
+    role: loja.papel,
+    assistantNumbers: (numerosAssistente.data ?? []).map(n => ({ id: n.id, name: n.nome, phone: n.telefone, canEdit: n.pode_alterar })),
     vehicles: (veiculos.data ?? []).map((v): Vehicle => ({
       id: v.id,
       brand: v.marca,

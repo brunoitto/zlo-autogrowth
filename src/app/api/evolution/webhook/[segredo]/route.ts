@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { clienteServico } from '@/lib/supabase/servico';
 import { ehConversaIndividual, numeroDoJid } from '@/lib/evolution';
 import { processarMensagemPendente } from '@/lib/atendimento';
+import { responderAssistente } from '@/lib/assistente';
 
 /** A Evolution não assina a chamada do webhook (sem apikey, sem header
  * próprio — confirmado no swagger da instalação e na doc do projeto). O
@@ -128,9 +129,37 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return ignorado();
   }
 
+  // Número que o dono autorizou em "Assistente no WhatsApp": não é cliente,
+  // a conversa vai para a assistente da loja e fica fora do Atendimento.
+  const telefone = numeroDoJid(evento.jid);
+  const { data: autorizados, error: erroAutorizado } = await supabase.rpc('numero_do_assistente', { p_instancia: evento.instancia, p_telefone: telefone });
+  // Falha aqui não derruba o atendimento: a mensagem segue como de cliente.
+  if (erroAutorizado) console.error('Webhook Evolution: falha ao consultar números da assistente —', erroAutorizado.message);
+  const autorizado = autorizados?.[0];
+  if (autorizado) {
+    // fromMe aqui é o eco da própria resposta da assistente (ou alguém
+    // escrevendo do celular da loja para o gerente) — nada a responder.
+    if (evento.fromMe) return ignorado();
+    const { error: erroGravar } = await supabase.from('mensagens_assistente').insert({
+      loja_id: autorizado.loja_id,
+      numero_id: autorizado.id,
+      autor: 'usuario',
+      conteudo: (lida.tipo === 'texto' ? lida.texto : `[Enviou ${lida.tipo}${lida.texto ? `: ${lida.texto}` : ''}]`).slice(0, 8000),
+      external_message_id: evento.id,
+    });
+    // 23505: reenvio de um evento já processado.
+    if (erroGravar?.code === '23505') return ignorado();
+    if (erroGravar) {
+      console.error('Webhook Evolution: falha ao registrar mensagem da assistente —', erroGravar.message);
+      return NextResponse.json({ ok: false }, { status: 500 });
+    }
+    after(() => responderAssistente(autorizado, telefone));
+    return ignorado();
+  }
+
   const { data, error } = await supabase.rpc('registrar_mensagem_whatsapp', {
     p_instancia: evento.instancia,
-    p_telefone: numeroDoJid(evento.jid),
+    p_telefone: telefone,
     p_external_id: evento.id,
     p_conteudo: lida.texto,
     p_push_name: evento.pushName,

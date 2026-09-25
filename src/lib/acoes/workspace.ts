@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { clienteServidor } from '@/lib/supabase/server';
 import { exigirLoja } from '@/lib/sessao';
 import { enviarTexto } from '@/lib/evolution';
-import { MAX_FOTOS, fuels, transmissions, vehicleStatus, type Agent, type Contact, type Entry, type Vehicle } from '@/components/workspace/data';
+import { normalizarVeiculo } from '@/lib/veiculos';
+import { MAX_FOTOS, type Agent, type Contact, type Entry, type Vehicle } from '@/components/workspace/data';
 
 export type Colecao = 'memoria' | 'evento' | 'post' | 'equipe';
 export type Resultado = { ok: true } | { ok: false; erro: string };
@@ -76,20 +77,12 @@ export async function removerContato(id: string): Promise<Resultado> {
 
 export async function salvarVeiculo(veiculo: Vehicle): Promise<Resultado> {
   const { loja, supabase } = await contexto();
-  const marca = veiculo.brand.trim();
-  const modelo = veiculo.model.trim();
-  const placa = veiculo.plate.replace(/[^a-z0-9]/gi, '').toUpperCase();
-  const ano = Math.trunc(veiculo.yearMade);
-
-  // As mesmas regras estão nos checks da tabela; repetir aqui troca o erro
-  // genérico do banco por uma mensagem que o lojista entende.
-  if (!marca || !modelo) return falha('Informe marca e modelo.');
-  if (!(ano >= 1950 && ano <= 2100)) return falha('Ano de fabricação inválido.');
-  if (veiculo.yearModel !== ano && veiculo.yearModel !== ano + 1) return falha('O ano-modelo deve ser o de fabricação ou o seguinte.');
-  if (!(Number.isFinite(veiculo.km) && veiculo.km >= 0)) return falha('Quilometragem inválida.');
-  if (!(Number.isFinite(veiculo.price) && veiculo.price >= 0)) return falha('Preço inválido.');
-  if (placa && !/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(placa)) return falha('Placa inválida. Use o formato ABC1D23 ou ABC1234.');
-  if (!(veiculo.status in vehicleStatus) || !fuels.includes(veiculo.fuel) || !transmissions.includes(veiculo.transmission)) return falha('Revise os campos do veículo.');
+  const campos = normalizarVeiculo({
+    marca: veiculo.brand, modelo: veiculo.model, versao: veiculo.version, ano_fabricacao: veiculo.yearMade, ano_modelo: veiculo.yearModel,
+    km: veiculo.km, preco: veiculo.price, cor: veiculo.color, combustivel: veiculo.fuel, cambio: veiculo.transmission,
+    placa: veiculo.plate, status: veiculo.status, descricao: veiculo.description,
+  });
+  if (!campos.ok) return falha(campos.erro);
 
   const pasta = `${loja.id}/${veiculo.id}/`;
   const fotos = [...new Set(veiculo.photos)];
@@ -100,24 +93,7 @@ export async function salvarVeiculo(veiculo: Vehicle): Promise<Resultado> {
   // aceitar a gravação. A lista anterior vem do banco, não do navegador.
   const { data: anterior } = await supabase.from('veiculos').select('fotos').eq('id', veiculo.id).maybeSingle();
 
-  const { error } = await supabase.from('veiculos').upsert({
-    id: veiculo.id,
-    loja_id: loja.id,
-    marca: marca.slice(0, 60),
-    modelo: modelo.slice(0, 80),
-    versao: veiculo.version.trim().slice(0, 120),
-    ano_fabricacao: ano,
-    ano_modelo: veiculo.yearModel,
-    km: Math.round(veiculo.km),
-    preco: veiculo.price,
-    cor: veiculo.color.trim().slice(0, 40),
-    combustivel: veiculo.fuel,
-    cambio: veiculo.transmission,
-    placa,
-    status: veiculo.status,
-    descricao: veiculo.description.trim().slice(0, 4000),
-    fotos,
-  });
+  const { error } = await supabase.from('veiculos').upsert({ ...campos.linha, id: veiculo.id, loja_id: loja.id, fotos });
 
   // 23505: índice único de placa por loja.
   if (error?.code === '23505') return falha('Já existe um veículo com esta placa no estoque.');

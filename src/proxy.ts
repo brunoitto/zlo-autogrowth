@@ -32,7 +32,8 @@ function politicaDeSeguranca(nonce: string) {
     `img-src 'self' blob: data:${supabase ? ` ${supabase}` : ''}`,
     // As fontes são servidas do próprio domínio pelo @fontsource-variable.
     `font-src 'self'`,
-    `connect-src 'self'${supabase ? ` ${supabase} ${supabase.replace('https://', 'wss://')}` : ''}`,
+    // A Tabela FIPE é consultada direto do navegador na API pública do fipeX.
+    `connect-src 'self' https://api.fipex.com.br${supabase ? ` ${supabase} ${supabase.replace('https://', 'wss://')}` : ''}`,
     `object-src 'none'`,
     `base-uri 'self'`,
     // Impede que um formulário injetado poste credenciais em outro domínio.

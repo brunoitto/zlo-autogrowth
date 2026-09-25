@@ -367,6 +367,51 @@ export type Database = {
           },
         ]
       }
+      mensagens_assistente: {
+        Row: {
+          autor: string
+          conteudo: string
+          criada_em: string
+          external_message_id: string | null
+          id: string
+          loja_id: string
+          numero_id: string
+        }
+        Insert: {
+          autor: string
+          conteudo: string
+          criada_em?: string
+          external_message_id?: string | null
+          id?: string
+          loja_id: string
+          numero_id: string
+        }
+        Update: {
+          autor?: string
+          conteudo?: string
+          criada_em?: string
+          external_message_id?: string | null
+          id?: string
+          loja_id?: string
+          numero_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mensagens_assistente_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mensagens_assistente_numero_id_fkey"
+            columns: ["numero_id"]
+            isOneToOne: false
+            referencedRelation: "numeros_assistente"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       modelos_ia: {
         Row: {
           ativo: boolean
@@ -393,6 +438,42 @@ export type Database = {
           preco_saida?: number
         }
         Relationships: []
+      }
+      numeros_assistente: {
+        Row: {
+          criado_em: string
+          id: string
+          loja_id: string
+          nome: string
+          pode_alterar: boolean
+          telefone: string
+          telefone_chave: string | null
+        }
+        Insert: {
+          criado_em?: string
+          id?: string
+          loja_id: string
+          nome: string
+          pode_alterar?: boolean
+          telefone: string
+        }
+        Update: {
+          criado_em?: string
+          id?: string
+          loja_id?: string
+          nome?: string
+          pode_alterar?: boolean
+          telefone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "numeros_assistente_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       registros: {
         Row: {
@@ -659,6 +740,10 @@ export type Database = {
         Args: { p_fotos: string[]; p_loja: string; p_veiculo: string }
         Returns: boolean
       }
+      numero_do_assistente: {
+        Args: { p_instancia: string; p_telefone: string }
+        Returns: { id: string; loja_id: string; nome: string; pode_alterar: boolean }[]
+      }
       papel_admin: { Args: never; Returns: string | null }
       lojas_do_usuario: { Args: never; Returns: string[] }
       registrar_mensagem_whatsapp: {
@@ -673,6 +758,7 @@ export type Database = {
         Args: { p_modelo: string; p_origem: string; p_tokens_entrada: number; p_tokens_saida: number }
         Returns: undefined
       }
+      telefone_canonico: { Args: { p_telefone: string }; Returns: string }
       tem_papel: {
         Args: { p_loja: string; p_papeis: string[] }
         Returns: boolean
