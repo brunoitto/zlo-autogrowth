@@ -5,6 +5,7 @@ import { Bot, Check, Loader2, Lock, Plus, ShieldCheck, Store, Unlock } from 'luc
 import { definirLoja, salvarAgenteAdmin, salvarModelo, type AgenteForm } from '@/lib/acoes/admin';
 import type { Resultado } from '@/lib/acoes/workspace';
 import type { AgenteAdmin, ModeloIA } from '@/lib/admin';
+import { catalogoModelos } from '@/lib/modelos';
 
 /** Envia, mostra o retorno ao lado do botão e mantém o botão travado enquanto
  * a action roda — um duplo clique não dispara duas gravações. */
@@ -117,8 +118,17 @@ export function FormModelo({ modelo }: { modelo?: ModeloIA }) {
       modelo ? undefined : () => setM({ id: '', nome: '', entrada: 0, saida: 0, ativo: true }));
   }
 
-  return <form className="adm-modelo" onSubmit={submeter}>
-    <label><span>ID do modelo</span><input required value={m.id} readOnly={Boolean(modelo)} placeholder="openai/gpt-4o-mini" onChange={e => setM({ ...m, id: e.target.value })}/></label>
+  function preencher(id: string) {
+    const c = catalogoModelos.find(c => c.id === id);
+    if (c) setM({ ...m, id: c.id, nome: c.nome, entrada: c.entrada, saida: c.saida });
+  }
+
+  return <form className={`adm-modelo ${modelo ? '' : 'novo'}`} onSubmit={submeter}>
+    {!modelo && <label><span>Pré-lista</span><select value="" onChange={e => preencher(e.target.value)}>
+      <option value="">Escolher modelo…</option>
+      {catalogoModelos.map(c => <option key={c.id} value={c.id}>{c.nome} — US$ {c.entrada} / {c.saida}</option>)}
+    </select></label>}
+    <label><span>ID do modelo</span><input required value={m.id} readOnly={Boolean(modelo)} placeholder="openai/gpt-5.4-mini" onChange={e => setM({ ...m, id: e.target.value })}/></label>
     <label><span>Nome</span><input required value={m.nome} onChange={e => setM({ ...m, nome: e.target.value })}/></label>
     <label><span>Entrada US$/mi</span><input type="number" min={0} step="0.0001" required value={m.entrada} onChange={e => setM({ ...m, entrada: Number(e.target.value) })}/></label>
     <label><span>Saída US$/mi</span><input type="number" min={0} step="0.0001" required value={m.saida} onChange={e => setM({ ...m, saida: Number(e.target.value) })}/></label>

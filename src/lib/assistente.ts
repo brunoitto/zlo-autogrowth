@@ -11,8 +11,8 @@ import { clienteServico } from '@/lib/supabase/servico';
 import { enviarTexto } from '@/lib/evolution';
 import { normalizarVeiculo } from '@/lib/veiculos';
 import { fuels, stages, transmissions, vehicleStatus } from '@/components/workspace/data';
+import { MODELO_PADRAO, aceitaTemperatura, idNaOpenAI } from '@/lib/modelos';
 
-const MODELO = 'gpt-4o-mini';
 const HISTORICO_MAXIMO = 20;
 /** Teto de idas e voltas com ferramentas numa resposta: evita laço caro se o
  * modelo insistir em chamar ferramenta sem nunca responder. */
@@ -294,11 +294,13 @@ function promptDeSistema(loja: { nome: string; timezone: string }, pessoa: strin
 
 type Uso = { entrada: number; saida: number };
 
-async function chamarModelo(chave: string, mensagens: MensagemChat[], ferramentas: unknown[], uso: Uso) {
+async function chamarModelo(chave: string, modelo: string, mensagens: MensagemChat[], ferramentas: unknown[], uso: Uso) {
   const resposta = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: MODELO, temperature: 0.3, messages: mensagens, tools: ferramentas }),
+    body: JSON.stringify({
+      model: idNaOpenAI(modelo), ...(aceitaTemperatura(modelo) && { temperature: 0.3 }), messages: mensagens, tools: ferramentas,
+    }),
     signal: AbortSignal.timeout(45_000),
   });
   const json = await resposta.json().catch(() => null);
@@ -318,11 +320,12 @@ export async function responderAssistente(numeroAut: NumeroAssistente, telefone:
 
   const lojaId = numeroAut.loja_id;
   const [{ data: loja }, { data: historico }] = await Promise.all([
-    supabase.from('lojas').select('nome, timezone, ativa').eq('id', lojaId).maybeSingle(),
+    supabase.from('lojas').select('nome, timezone, ativa, modelo_assistente').eq('id', lojaId).maybeSingle(),
     supabase.from('mensagens_assistente').select('autor, conteudo').eq('numero_id', numeroAut.id)
       .order('criada_em', { ascending: false }).limit(HISTORICO_MAXIMO),
   ]);
   if (!loja?.ativa) return; // loja suspensa: a assistente não responde
+  const modelo = loja.modelo_assistente || MODELO_PADRAO;
 
   const enviar = async (conteudo: string) => {
     await supabase.from('mensagens_assistente').insert({ loja_id: lojaId, numero_id: numeroAut.id, autor: 'assistente', conteudo: conteudo.slice(0, 8000) });
@@ -348,7 +351,7 @@ export async function responderAssistente(numeroAut: NumeroAssistente, telefone:
   let resposta = '';
   try {
     for (let rodada = 0; rodada < RODADAS_MAXIMAS && !resposta; rodada++) {
-      const msg = await chamarModelo(chave, mensagens, ferramentas, uso);
+      const msg = await chamarModelo(chave, modelo, mensagens, ferramentas, uso);
       if (!msg) break;
       if (msg.tool_calls?.length) {
         mensagens.push({ role: 'assistant', content: msg.content, tool_calls: msg.tool_calls });
@@ -365,7 +368,7 @@ export async function responderAssistente(numeroAut: NumeroAssistente, telefone:
 
   if (uso.entrada || uso.saida) {
     const { error } = await supabase.rpc('registrar_uso_ia_servidor', {
-      p_loja: lojaId, p_origem: 'assistente', p_modelo: MODELO, p_tokens_entrada: uso.entrada, p_tokens_saida: uso.saida,
+      p_loja: lojaId, p_origem: 'assistente', p_modelo: modelo, p_tokens_entrada: uso.entrada, p_tokens_saida: uso.saida,
     });
     if (error) console.error('Assistente: falha ao registrar uso —', error.message);
   }

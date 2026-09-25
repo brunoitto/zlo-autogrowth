@@ -6,6 +6,7 @@ if (typeof window !== 'undefined') {
 }
 
 import type { Tables } from '@/lib/supabase/types';
+import { MODELO_PADRAO, aceitaTemperatura, idNaOpenAI } from '@/lib/modelos';
 
 export type Agente = Tables<'agentes'>;
 export type MensagemHistorico = { autor: string; conteudo: string };
@@ -32,7 +33,8 @@ function promptDeSistema(agente: Agente) {
   return linhas.filter(Boolean).join('\n');
 }
 
-export type Resposta = { ok: true; texto: string } | { ok: false; erro: string };
+export type Uso = { modelo: string; entrada: number; saida: number };
+export type Resposta = { ok: true; texto: string; uso: Uso } | { ok: false; erro: string; uso?: Uso };
 
 /** Gera a resposta da IA para a mensagem mais recente do cliente, usando o
  * histórico da conversa como contexto. `historico` já vem em ordem
@@ -46,14 +48,15 @@ export async function gerarResposta(agente: Agente, historico: MensagemHistorico
     ...historico.map(m => ({ role: m.autor === 'cliente' ? 'user' as const : 'assistant' as const, content: m.conteudo })),
   ];
 
+  const modelo = agente.model || MODELO_PADRAO;
   let resposta: Response;
   try {
     resposta = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: { Authorization: `Bearer ${cfg.chave}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: agente.model || 'gpt-4o-mini',
-        temperature: agente.temperature ?? 0.7,
+        model: idNaOpenAI(modelo),
+        ...(aceitaTemperatura(modelo) && { temperature: agente.temperature ?? 0.7 }),
         messages: mensagens,
       }),
       signal: AbortSignal.timeout(30_000),
@@ -69,7 +72,10 @@ export async function gerarResposta(agente: Agente, historico: MensagemHistorico
     return { ok: false, erro: 'falha' };
   }
 
+  // A API cobra os tokens mesmo quando a resposta vem vazia: o uso volta nos
+  // dois casos para entrar no gasto da loja.
+  const uso = { modelo, entrada: json.usage?.prompt_tokens ?? 0, saida: json.usage?.completion_tokens ?? 0 };
   const texto = json.choices?.[0]?.message?.content?.trim();
-  if (!texto) return { ok: false, erro: 'resposta_vazia' };
-  return { ok: true, texto };
+  if (!texto) return { ok: false, erro: 'resposta_vazia', uso };
+  return { ok: true, texto, uso };
 }

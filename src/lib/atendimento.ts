@@ -37,8 +37,31 @@ export async function processarMensagemPendente(lojaId: string, contatoId: strin
     return;
   }
 
+  // Liberação do admin, loja ativa e gasto do mês abaixo do limite. Bloqueada,
+  // a mensagem fica registrada sem resposta — como com o agente desligado.
+  const { data: permissao, error: erroPermissao } = await supabase.rpc('agente_pode_responder', { p_loja: lojaId });
+  const situacao = permissao?.[0];
+  if (erroPermissao) {
+    console.error('Atendimento: falha ao conferir o limite —', erroPermissao.message);
+    await recuar(supabase, mensagemId);
+    return;
+  }
+  if (!situacao?.pode) {
+    console.warn(`Atendimento: loja ${lojaId} sem resposta da IA — ${situacao?.motivo ?? 'sem agente'}.`);
+    await supabase.from('mensagens').update({ status: 'processada' }).eq('id', mensagemId);
+    return;
+  }
+
   const conversa = (historico ?? []).reverse().map(m => ({ autor: m.autor, conteudo: paraIA(m.tipo, m.conteudo) }));
   const resultado = await gerarResposta(agente, conversa);
+
+  if (resultado.uso) {
+    const { error } = await supabase.rpc('registrar_uso_ia_servidor', {
+      p_loja: lojaId, p_origem: 'agente', p_modelo: resultado.uso.modelo,
+      p_tokens_entrada: resultado.uso.entrada, p_tokens_saida: resultado.uso.saida,
+    });
+    if (error) console.error('Atendimento: falha ao registrar uso —', error.message);
+  }
 
   if (!resultado.ok) {
     await recuar(supabase, mensagemId);

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { ArrowUpRight, Building2, ChevronRight, Cpu, KanbanSquare, LayoutDashboard, LogOut, Menu, ShieldCheck } from 'lucide-react';
+import { ThemeSelector } from '@/components/theme-selector';
 import { Brand } from '@/components/ui';
 import { sair } from '@/lib/acoes/auth';
 
@@ -38,7 +39,7 @@ export function AdminShell({ email, papel, children }: { email: string; papel: '
       </div>
     </aside>
     <div className="ws-workspace">
-      <header className="ws-topbar"><div><button className="ws-mobile-toggle ws-icon" aria-label="Abrir navegação" onClick={() => setMenu(true)}><Menu size={20}/></button><span className="ws-breadcrumb">Admin <ChevronRight size={13}/> <b>{pagina}</b></span></div><div className="ws-top-actions"><span className="ws-environment"><i/> Somente administradores</span></div></header>
+      <header className="ws-topbar"><div><button className="ws-mobile-toggle ws-icon" aria-label="Abrir navegação" onClick={() => setMenu(true)}><Menu size={20}/></button><span className="ws-breadcrumb">Admin <ChevronRight size={13}/> <b>{pagina}</b></span></div><div className="ws-top-actions"><ThemeSelector/><span className="ws-environment"><i/> Somente administradores</span></div></header>
       <main className="ws-content">{children}</main>
     </div>
   </div>;

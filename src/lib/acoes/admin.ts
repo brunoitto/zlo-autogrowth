@@ -72,7 +72,7 @@ export async function definirLoja(lojaId: string, ativa: boolean, observacoes: s
 export async function salvarModelo(id: string, nome: string, entrada: number, saida: number, ativo: boolean): Promise<Resultado> {
   const { supabase } = await exigirAdmin();
   const chave = texto(id, 100).toLowerCase();
-  if (!/^[a-z0-9][a-z0-9._/:-]{1,99}$/.test(chave)) return falha('Use o ID exato do OpenRouter, como openai/gpt-4o-mini.');
+  if (!/^[a-z0-9][a-z0-9._/:-]{1,99}$/.test(chave)) return falha('Use o ID no formato fabricante/modelo, como openai/gpt-5.4-mini.');
   if (texto(nome, 80).length < 2) return falha('Informe o nome do modelo.');
   if (![entrada, saida].every(v => Number.isFinite(v) && v >= 0)) return falha('Preços inválidos.');
 
