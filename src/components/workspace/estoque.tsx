@@ -6,6 +6,7 @@ import { MAX_FOTOS, fotoUrl, fuels, money, transmissions, vehicleStatus, type Ve
 import { descartarFotos, enviarFoto } from './fotos';
 import { marcas, modelosDa, versoesDa, type Versoes } from './catalogo';
 import { CampoSugestao } from './sugestao';
+import { CampoNumero, lerNumero } from './campo-numero';
 import { removerVeiculo, salvarVeiculo, type Resultado } from '@/lib/acoes/workspace';
 
 export type DialogoVeiculo = Vehicle | 'novo' | null;
@@ -152,7 +153,7 @@ function FormVeiculo({ lojaId, editando, vehicles, salvar, aoFecharRef, concluir
       id,
       brand: get('brand'), model: get('model'), version: get('version'),
       yearMade: Number(get('yearMade')), yearModel: Number(get('yearModel')),
-      km: Number(get('km') || 0), price: Number(get('price') || 0),
+      km: lerNumero(get('km')), price: lerNumero(get('price')),
       color: get('color'), fuel: get('fuel'), transmission: get('transmission'),
       plate: get('plate').replace(/[^a-z0-9]/gi, '').toUpperCase(),
       status: get('status') as VehicleStatus, description: get('description'),
@@ -197,8 +198,8 @@ function FormVeiculo({ lojaId, editando, vehicles, salvar, aoFecharRef, concluir
       <label>Ano-modelo<input name="yearModel" type="number" required min={1950} max={anoAtual + 2} defaultValue={editando?.yearModel ?? anoAtual}/></label>
     </div>
     <div className="ws-form-row">
-      <label>Quilometragem<input name="km" type="number" required min={0} max={3000000} step={1} defaultValue={editando?.km ?? 0}/></label>
-      <label>Preço (R$)<input name="price" type="number" required min={0} step="0.01" defaultValue={editando?.price ?? ''}/></label>
+      <label>Quilometragem<CampoNumero name="km" inicial={editando?.km ?? 0} maximo={3000000}/></label>
+      <label>Preço (R$)<CampoNumero name="price" inicial={editando?.price ?? ''} decimal/></label>
     </div>
     <div className="ws-form-row">
       <label>Combustível<select name="fuel" defaultValue={editando?.fuel ?? 'Flex'}>{fuels.map(c => <option key={c}>{c}</option>)}</select></label>

@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { exigirAdmin } from '@/lib/admin';
+import { caminhoValido, ehNivel, limparRespostas, modelos, paraEntrevista } from '@/lib/conhecimento';
+import { gerarBase } from '@/lib/conhecimento-ia';
 import type { Resultado } from './workspace';
 
 const ok: Resultado = { ok: true };
@@ -96,4 +98,85 @@ export async function atualizarSolicitacao(id: string, status: string, resposta:
   revalidatePath('/admin/solicitacoes');
   revalidatePath('/dashboard', 'layout');
   return ok;
+}
+
+// ---------------------------------------------------------------------------
+// Base de conhecimento
+// ---------------------------------------------------------------------------
+
+function revalidarConhecimento(lojaId: string) {
+  revalidatePath(`/admin/lojas/${lojaId}`, 'layout');
+  revalidatePath('/dashboard', 'layout');
+}
+
+export async function salvarArquivoAdmin(lojaId: string, id: string | null, caminho: string, conteudo: string, nivel: string): Promise<Resultado & { id?: string }> {
+  const { supabase } = await exigirAdmin();
+  const limpo = caminho.trim().toLowerCase();
+  if (!uuid(lojaId) || (id !== null && !uuid(id))) return falha('Arquivo inválido.');
+  if (!caminhoValido(limpo)) return falha('Caminho inválido. Use pasta/arquivo.md, só letras minúsculas, números, _ e -.');
+  if (!ehNivel(nivel)) return falha('Nível inválido.');
+  if (conteudo.length > 60000) return falha('Arquivo grande demais.');
+
+  const { data, error } = await supabase.rpc('admin_salvar_conhecimento', { p_loja: lojaId, p_id: id, p_caminho: limpo, p_conteudo: conteudo, p_nivel: nivel });
+  if (error?.code === '23505') return falha('Já existe um arquivo com este caminho.');
+  if (error) return falhaDoBanco(error, 'salvar o arquivo da base');
+  revalidarConhecimento(lojaId);
+  return { ok: true, id: data };
+}
+
+export async function apagarArquivoAdmin(lojaId: string, id: string): Promise<Resultado> {
+  const { supabase } = await exigirAdmin();
+  if (!uuid(lojaId) || !uuid(id)) return falha('Arquivo inválido.');
+  const { error } = await supabase.rpc('admin_apagar_conhecimento', { p_id: id });
+  if (error) return falhaDoBanco(error, 'apagar o arquivo da base');
+  revalidarConhecimento(lojaId);
+  return ok;
+}
+
+/** Cria as pastas e arquivos-esqueleto que faltam. Não mexe nos que existem. */
+export async function criarEstruturaAdmin(lojaId: string): Promise<Resultado> {
+  const { supabase } = await exigirAdmin();
+  if (!uuid(lojaId)) return falha('Loja inválida.');
+  const { error } = await supabase.rpc('admin_preencher_conhecimento', { p_loja: lojaId, p_arquivos: modelos, p_origem: 'modelo' });
+  if (error) return falhaDoBanco(error, 'criar a estrutura da base');
+  revalidarConhecimento(lojaId);
+  return ok;
+}
+
+export async function salvarEntrevistaAdmin(lojaId: string, respostas: Record<string, string>): Promise<Resultado> {
+  const { supabase } = await exigirAdmin();
+  if (!uuid(lojaId)) return falha('Loja inválida.');
+  const { error } = await supabase.rpc('admin_salvar_entrevista', { p_loja: lojaId, p_respostas: limparRespostas(respostas) });
+  if (error) return falhaDoBanco(error, 'salvar a entrevista pelo admin');
+  revalidarConhecimento(lojaId);
+  return ok;
+}
+
+/** Preenche a base a partir da entrevista. Arquivos editados à mão (por
+ * admin ou loja) não são sobrescritos — o banco garante. */
+export async function gerarBaseAdmin(lojaId: string): Promise<Resultado & { gravados?: number }> {
+  const { supabase } = await exigirAdmin();
+  if (!uuid(lojaId)) return falha('Loja inválida.');
+
+  const [detalhe, entrevista] = await Promise.all([
+    supabase.rpc('admin_loja', { p_loja: lojaId }),
+    supabase.rpc('admin_entrevista', { p_loja: lojaId }),
+  ]);
+  const loja = (detalhe.data as { loja?: { nome: string; modelo_assistente: string | null } } | null)?.loja;
+  if (!loja) return falha('Loja não encontrada.');
+  const { respostas } = paraEntrevista(entrevista.data?.[0] ?? null);
+  if (!Object.keys(respostas).length) return falha('A entrevista ainda não tem respostas.');
+
+  const gerado = await gerarBase(lojaId, loja.nome, loja.modelo_assistente, respostas);
+  if (!gerado.ok) return falha(gerado.erro);
+
+  // Esqueleto primeiro: garante as pastas que a IA não preencheu.
+  const estrutura = await supabase.rpc('admin_preencher_conhecimento', { p_loja: lojaId, p_arquivos: modelos, p_origem: 'modelo' });
+  if (estrutura.error) return falhaDoBanco(estrutura.error, 'criar a estrutura da base');
+  const { data, error } = await supabase.rpc('admin_preencher_conhecimento', { p_loja: lojaId, p_arquivos: gerado.arquivos, p_origem: 'ia' });
+  if (error) return falhaDoBanco(error, 'gravar a base gerada');
+  await supabase.rpc('admin_marcar_entrevista_gerada', { p_loja: lojaId });
+
+  revalidarConhecimento(lojaId);
+  return { ok: true, gravados: data ?? 0 };
 }

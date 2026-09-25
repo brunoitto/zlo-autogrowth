@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { clienteServidor } from './supabase/server';
 import type { Database } from './supabase/types';
 import { ehEtapa, type LeadCrm } from './crm';
+import { paraArquivo, paraEntrevista } from './conhecimento';
 
 export type LojaAdmin = Database['public']['Functions']['admin_lojas']['Returns'][number];
 export type UsoDiario = Database['public']['Functions']['admin_uso_diario']['Returns'][number];
@@ -151,4 +152,28 @@ export async function carregarSolicitacoes(): Promise<SolicitacaoAdmin[]> {
   const { data, error } = await supabase.rpc('admin_solicitacoes');
   falhou(error, 'as solicitações');
   return data ?? [];
+}
+
+/** Base de conhecimento e entrevista de uma loja, com todos os níveis. */
+export async function carregarConhecimento(id: string) {
+  const { supabase } = await exigirAdmin();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+
+  const [detalhe, arquivos, entrevista] = await Promise.all([
+    supabase.rpc('admin_loja', { p_loja: id }),
+    supabase.rpc('admin_conhecimento', { p_loja: id }),
+    supabase.rpc('admin_entrevista', { p_loja: id }),
+  ]);
+  falhou(detalhe.error, 'a loja');
+  falhou(arquivos.error, 'a base de conhecimento');
+  falhou(entrevista.error, 'a entrevista');
+  if (!detalhe.data) return null;
+
+  const { loja } = detalhe.data as unknown as DetalheLoja;
+  const e = entrevista.data?.[0];
+  return {
+    loja: { id: loja.id, nome: loja.nome },
+    arquivos: (arquivos.data ?? []).map(paraArquivo),
+    entrevista: paraEntrevista(e ?? null),
+  };
 }

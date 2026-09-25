@@ -66,7 +66,7 @@ export function FormAgente({ lojaId, inicial, modelos, lojaAtiva, whatsappConect
     </div>
     <div className="ws-form-row">
       <label>Limite mensal de gasto (US$)<input type="number" min={0} step="0.01" placeholder="Sem limite" value={a.limite_mensal_usd ?? ''} onChange={e => campo('limite_mensal_usd')(e.target.value === '' ? null : Number(e.target.value))}/></label>
-      <label>Provedor<input value={inicial.provider} readOnly/></label>
+      <label>Provedor<input value={inicial.provider === 'openai' ? 'OpenAI' : inicial.provider} readOnly/></label>
     </div>
     <div className="ws-form-row">
       <label>Nome do agente<input required minLength={2} maxLength={80} value={a.nome} onChange={e => campo('nome')(e.target.value)}/></label>
@@ -79,7 +79,7 @@ export function FormAgente({ lojaId, inicial, modelos, lojaAtiva, whatsappConect
     <label>Mensagem de boas-vindas<textarea rows={3} maxLength={2000} value={a.saudacao} onChange={e => campo('saudacao')(e.target.value)}/></label>
     <label>Instruções e objetivo<textarea rows={7} maxLength={8000} value={a.instrucoes} onChange={e => campo('instrucoes')(e.target.value)}/></label>
     <label>Quando transferir para uma pessoa<textarea rows={3} maxLength={2000} value={a.transferencia} onChange={e => campo('transferencia')(e.target.value)}/></label>
-    <div className="ws-info"><ShieldCheck size={18}/><p>O lojista vê e pode editar o mesmo perfil no workspace dele. Liberação, modelo e limite só mudam por aqui.</p></div>
+    <div className="ws-info"><ShieldCheck size={18}/><p>O perfil, as instruções, o modelo e o limite são configurados somente aqui. No workspace, o lojista pode apenas ativar ou desativar o agente liberado.</p></div>
     <Rodape pendente={pendente} retorno={retorno} rotulo="Salvar agente"/>
   </form>;
 }

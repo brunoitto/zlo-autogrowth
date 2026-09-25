@@ -6,13 +6,14 @@ export const navigation = [
 ];
 export const stages = ['Novo lead', 'Em atendimento', 'Qualificado', 'Visita agendada', 'Negociação', 'Venda concluída', 'Perdido'];
 import type { Tables } from '@/lib/supabase/types';
+import type { ArquivoConhecimento, Entrevista } from '@/lib/conhecimento';
 
-export type Contact = { id: string; name: string; phone: string; vehicle: string; value: number; source: string; stage: string; owner: string; notes: string; iaPaused: boolean };
+export type Contact = { hasTradeIn?: boolean | null; tradeInVehicle?: string; downPayment?: number | null; id: string; name: string; phone: string; vehicle: string; value: number; source: string; stage: string; owner: string; notes: string; iaPaused: boolean };
 export type MessageType = 'texto' | 'audio' | 'imagem' | 'video' | 'documento' | 'figurinha' | 'localizacao' | 'contato' | 'outro';
 /** status: 'pendente' = aguardando a IA; 'falhou' = não enviada (loja) ou IA desistiu (cliente). */
 export type Message = { id: string; contactId: string; author: 'cliente' | 'loja' | 'agente'; content: string; type: MessageType; status: string; at: string };
 export type Entry = { id: string; title: string; content: string; date: string; type: string };
-export type Agent = { name: string; store: string; tone: string; instructions: string; greeting: string; handoff: string; hours: string; enabled: boolean; released: boolean };
+export type Agent = { activationChangedAt?: string | null; name: string; store: string; tone: string; instructions: string; greeting: string; handoff: string; hours: string; enabled: boolean; released: boolean };
 export const vehicleStatus = { disponivel: 'Disponível', reservado: 'Reservado', vendido: 'Vendido' } as const;
 export type VehicleStatus = keyof typeof vehicleStatus;
 export const fuels = ['Flex', 'Gasolina', 'Etanol', 'Diesel', 'Híbrido', 'Elétrico', 'GNV'];
@@ -28,11 +29,13 @@ export type Solicitacao = { id: string; category: string; title: string; descrip
 export const categoriasSolicitacao: Record<string, string> = { agente_ia: 'Agente de IA', site: 'Site', trafego: 'Tráfego pago', social: 'Social media', criativos: 'Criativos', sistema: 'Sistema / painel', outro: 'Outro' };
 export const statusSolicitacao: Record<string, string> = { aberta: 'Aberta', em_andamento: 'Em andamento', concluida: 'Concluída', cancelada: 'Cancelada' };
 export type Conexao = { instance: string; status: 'desconectado' | 'aguardando_qr' | 'conectado'; numero: string };
-export type State = { lojaId: string; role: string; assistantNumbers: AssistantNumber[]; requests: Solicitacao[]; contacts: Contact[]; vehicles: Vehicle[]; memories: Entry[]; events: Entry[]; posts: Entry[]; team: Entry[]; messages: Record<string, Message[]>; agent: Agent; settings: { store: string; email: string; timezone: string }; evolution: Conexao };
+export type State = { lojaId: string; role: string; knowledge: ArquivoConhecimento[]; interview: Entrevista; assistantNumbers: AssistantNumber[]; requests: Solicitacao[]; contacts: Contact[]; vehicles: Vehicle[]; memories: Entry[]; events: Entry[]; posts: Entry[]; team: Entry[]; messages: Record<string, Message[]>; agent: Agent; settings: { store: string; email: string; timezone: string }; evolution: Conexao };
 export const initialState: State = {
   lojaId: '',
   role: '',
   assistantNumbers: [],
+  knowledge: [],
+  interview: { respostas: {}, status: 'pendente', enviada_em: null, gerada_em: null },
   requests: [],
   vehicles: [],
   contacts: [
@@ -57,6 +60,7 @@ const TIPOS: MessageType[] = ['texto', 'audio', 'imagem', 'video', 'documento', 
 export const paraContato = (c: Tables<'contatos'>): Contact => ({
   id: c.id, name: c.nome, phone: c.telefone, vehicle: c.veiculo, value: Number(c.valor), source: c.origem,
   stage: c.etapa, owner: c.responsavel, notes: c.notas, iaPaused: c.ia_pausada,
+  hasTradeIn: c.tem_veiculo_troca ?? null, tradeInVehicle: c.veiculo_troca ?? '', downPayment: c.valor_entrada == null ? null : Number(c.valor_entrada),
 });
 
 export const paraMensagem = (m: Pick<Tables<'mensagens'>, 'id' | 'contato_id' | 'autor' | 'conteudo' | 'tipo' | 'status' | 'criada_em'>): Message => ({

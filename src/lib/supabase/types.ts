@@ -46,6 +46,7 @@ export type Database = {
           model: string
           provider: string
           temperature: number
+          ativacao_alterada_em: string | null
           ativo: boolean
           atualizado_em: string
           horarios: string
@@ -63,6 +64,7 @@ export type Database = {
           model?: string
           provider?: string
           temperature?: number
+          ativacao_alterada_em?: string | null
           ativo?: boolean
           atualizado_em?: string
           horarios?: string
@@ -80,6 +82,7 @@ export type Database = {
           model?: string
           provider?: string
           temperature?: number
+          ativacao_alterada_em?: string | null
           ativo?: boolean
           atualizado_em?: string
           horarios?: string
@@ -150,6 +153,9 @@ export type Database = {
           telefone: string
           valor: number
           veiculo: string
+          tem_veiculo_troca: boolean | null
+          veiculo_troca: string
+          valor_entrada: number | null
           ia_pausada: boolean
         }
         Insert: {
@@ -165,6 +171,9 @@ export type Database = {
           telefone?: string
           valor?: number
           veiculo?: string
+          tem_veiculo_troca?: boolean | null
+          veiculo_troca?: string
+          valor_entrada?: number | null
           ia_pausada?: boolean
         }
         Update: {
@@ -180,6 +189,9 @@ export type Database = {
           telefone?: string
           valor?: number
           veiculo?: string
+          tem_veiculo_troca?: boolean | null
+          veiculo_troca?: string
+          valor_entrada?: number | null
           ia_pausada?: boolean
         }
         Relationships: [
@@ -616,6 +628,88 @@ export type Database = {
           },
         ]
       }
+      conhecimento: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          caminho: string
+          conteudo: string
+          criado_em: string
+          id: string
+          loja_id: string
+          nivel: string
+          origem: string
+        }
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          caminho: string
+          conteudo?: string
+          criado_em?: string
+          id?: string
+          loja_id: string
+          nivel?: string
+          origem?: string
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          caminho?: string
+          conteudo?: string
+          criado_em?: string
+          id?: string
+          loja_id?: string
+          nivel?: string
+          origem?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conhecimento_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      entrevistas: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          enviada_em: string | null
+          gerada_em: string | null
+          loja_id: string
+          respostas: Json
+          status: string
+        }
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          enviada_em?: string | null
+          gerada_em?: string | null
+          loja_id: string
+          respostas?: Json
+          status?: string
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          enviada_em?: string | null
+          gerada_em?: string | null
+          loja_id?: string
+          respostas?: Json
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entrevistas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: true
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       veiculos: {
         Row: {
           ano_fabricacao: number
@@ -814,6 +908,42 @@ export type Database = {
         }[]
       }
       eh_admin: { Args: never; Returns: boolean }
+      admin_conhecimento: {
+        Args: { p_loja: string }
+        Returns: { atualizado_em: string; atualizado_por: string | null; caminho: string; conteudo: string; criado_em: string; id: string; loja_id: string; nivel: string; origem: string }[]
+      }
+      admin_salvar_conhecimento: {
+        Args: { p_caminho: string; p_conteudo: string; p_id: string | null; p_loja: string; p_nivel: string }
+        Returns: string
+      }
+      admin_apagar_conhecimento: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      admin_preencher_conhecimento: {
+        Args: { p_arquivos: Json; p_loja: string; p_origem: string }
+        Returns: number
+      }
+      admin_entrevista: {
+        Args: { p_loja: string }
+        Returns: { atualizado_em: string; atualizado_por: string | null; enviada_em: string | null; gerada_em: string | null; loja_id: string; respostas: Json; status: string }[]
+      }
+      admin_salvar_entrevista: {
+        Args: { p_loja: string; p_respostas: Json }
+        Returns: undefined
+      }
+      admin_marcar_entrevista_gerada: {
+        Args: { p_loja: string }
+        Returns: undefined
+      }
+      salvar_conhecimento_loja: {
+        Args: { p_conteudo: string; p_id: string }
+        Returns: undefined
+      }
+      salvar_entrevista: {
+        Args: { p_enviar: boolean; p_loja: string; p_respostas: Json }
+        Returns: undefined
+      }
       fotos_do_veiculo: {
         Args: { p_fotos: string[]; p_loja: string; p_veiculo: string }
         Returns: boolean

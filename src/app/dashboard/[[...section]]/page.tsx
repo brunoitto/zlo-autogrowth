@@ -6,6 +6,7 @@ import { exigirLoja } from '@/lib/sessao';
 import { carregarWorkspace } from '@/lib/dados';
 import '../workspace.css';
 import '../estoque.css';
+import '../conhecimento.css';
 
 export const metadata: Metadata = { title: 'ZLO AutoGrowth | Workspace', robots: { index: false, follow: false } };
 

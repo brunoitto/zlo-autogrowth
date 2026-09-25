@@ -1,0 +1,74 @@
+/* Base de conhecimento (Memória no painel da loja e /admin/lojas/[id]/conhecimento). */
+.kb-abas{margin-bottom:16px}
+.kb-abas svg{flex-shrink:0}
+
+.kb-explorador{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+.kb-arvore{padding:12px 8px;position:sticky;top:16px;max-height:calc(100vh - 120px);overflow:auto}
+.kb-arvore-topo{display:flex;gap:8px;align-items:center;padding:0 6px 10px}
+.kb-arvore-topo .ws-search{margin:0;padding:8px 10px;max-width:none}
+.kb-arvore-topo .ws-search input{min-width:0;width:100%}
+.kb-arvore-topo .ws-button{flex-shrink:0;padding:8px 10px}
+.kb-arvore ul{list-style:none;margin:0;padding:0}
+.kb-arvore ul ul{padding-left:18px}
+.kb-pasta,.kb-arquivo{display:flex;align-items:center;gap:7px;width:100%;padding:6px 8px;border:0;border-radius:6px;background:none;color:var(--theme-text,#e4e5ea);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.kb-pasta:hover,.kb-arquivo:hover{background:var(--theme-raised,#1d1e22)}
+.kb-pasta span,.kb-arquivo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kb-pasta small{font-size:12px;color:var(--ws-muted)}
+.kb-pasta svg{color:var(--ws-muted);flex-shrink:0}
+.kb-arquivo{color:var(--ws-muted)}
+.kb-arquivo svg{flex-shrink:0}
+.kb-arquivo.selected{background:#f5653f14;color:var(--theme-accent,#ff9a78)}
+.kb-vazio{padding:4px 8px 8px 30px;font-size:13px;line-height:1.5;color:var(--ws-muted)}
+
+.kb-painel{padding:22px 26px;min-height:420px}
+.kb-cabecalho{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.kb-cabecalho h2{font-size:20px;margin:0}
+.kb-trilha{margin:0 0 2px;font-size:13px;color:var(--ws-muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.kb-meta{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.kb-meta small{font-size:13px;color:var(--ws-muted)}
+.kb-acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kb-aviso{display:flex;align-items:center;gap:6px;text-align:left!important}
+.kb-nada{display:grid;place-items:center;gap:10px;min-height:360px;text-align:center;color:var(--ws-muted);padding:20px}
+.kb-nada p{max-width:360px;line-height:1.6}
+
+.kb-editor{display:flex;flex-direction:column;gap:12px}
+.kb-editor .kb-cabecalho{margin:0}
+.kb-caminho{flex:1;min-width:220px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.kb-texto{min-height:460px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;line-height:1.6}
+.kb-editor .kb-acoes{justify-content:flex-end}
+
+.kb-md{color:var(--theme-text,#e4e5ea);font-size:15px;line-height:1.7;overflow-wrap:anywhere}
+.kb-md h2{font-size:20px;margin:0 0 12px}
+.kb-md h3{font-size:16px;margin:22px 0 8px;color:var(--theme-text,#e4e5ea)}
+.kb-md h4{font-size:15px;margin:18px 0 6px}
+.kb-md p{margin:0 0 12px;color:var(--theme-muted,#b8bbc4)}
+.kb-md ul{margin:0 0 12px;padding-left:20px;color:var(--theme-muted,#b8bbc4)}
+.kb-md li.kb-check{list-style:none;margin-left:-20px}
+.kb-md code{font-size:13px;padding:1px 5px;border-radius:4px;background:var(--theme-raised,#1d1e22)}
+.kb-md a{color:var(--theme-accent,#ff9a78)}
+.kb-md .ws-table-wrap{margin:0 0 14px}
+
+.kb-status .ws-card-header{flex-wrap:wrap;gap:12px}
+.kb-status .adm-ok,.kb-status .ws-erro{margin:0 20px 18px}
+.kb-ok{margin:0}
+
+.kb-entrevista .ws-card-header{flex-wrap:wrap;gap:10px}
+.kb-progresso{height:4px;margin:0 20px;background:var(--theme-raised,#1d1e22);border-radius:4px;overflow:hidden}
+.kb-progresso span{display:block;height:100%;background:var(--ws-orange);transition:width .3s}
+.kb-etapas{display:flex;gap:6px;padding:16px 20px 0;overflow-x:auto}
+.kb-etapas button{display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid var(--theme-line,#33353c);border-radius:6px;background:var(--theme-raised,#18191d);color:var(--ws-muted);font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}
+.kb-etapas button b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--theme-surface,#101216);font-size:12px}
+.kb-etapas button small{font-size:12px}
+.kb-etapas button.selected{border-color:#6a3c2d;background:#f5653f14;color:var(--theme-accent,#ff9a78)}
+.kb-perguntas h3{margin:0 0 4px;font-size:18px}
+.kb-perguntas .ws-hint{text-align:left;margin:0!important}
+.kb-perguntas label>small{font-size:13px;color:var(--ws-muted);line-height:1.5}
+.kb-obrigatoria{color:var(--theme-accent,#ff9a78);font-style:normal}
+.kb-perguntas .kb-acoes{justify-content:flex-end}
+
+@media(max-width:950px){
+  .kb-explorador{grid-template-columns:1fr}
+  .kb-arvore{position:static;max-height:none}
+  .kb-painel{padding:18px 16px}
+}
+@media(prefers-reduced-motion:reduce){.kb-progresso span{transition:none}}

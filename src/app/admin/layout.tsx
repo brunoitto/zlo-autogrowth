@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { AdminShell } from '@/components/admin/shell';
 import { exigirAdmin } from '@/lib/admin';
 import '../dashboard/workspace.css';
+import '../dashboard/conhecimento.css';
 import './admin.css';
 
 export const metadata: Metadata = { title: 'Admin | ZLO AutoGrowth', robots: { index: false, follow: false } };

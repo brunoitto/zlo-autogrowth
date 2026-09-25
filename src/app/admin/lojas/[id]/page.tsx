@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, FolderTree } from 'lucide-react';
 import { FormAgente, FormLoja } from '@/components/admin/formularios';
 import { GraficoUso } from '@/components/admin/grafico-uso';
 import { SeletorPeriodo } from '@/components/admin/periodo';
@@ -32,7 +32,6 @@ export default async function LojaAdminPage({ params, searchParams }: {
     ['Instância WhatsApp', conexao.instancia || '—'],
     ['Contatos no CRM', `${totais.contatos} (${totais.vendas} vendas concluídas)`],
     ['Mensagens registradas', String(totais.mensagens)],
-    ['Registros na memória', String(totais.memorias)],
   ];
 
   return <>
@@ -63,6 +62,9 @@ export default async function LojaAdminPage({ params, searchParams }: {
               <div><dt>Observações internas</dt><dd>{loja.observacoes_admin || '—'}</dd></div>
             </dl>
           </section>}
+        <section className="ws-card">
+          <div className="ws-card-header"><div><h2>Base de conhecimento</h2><p>Entrevista, pastas e arquivos .md que a Assistente ZLO usa.</p></div><Link className="ws-button secondary" href={`/admin/lojas/${loja.id}/conhecimento`}><FolderTree size={15}/> Abrir</Link></div>
+        </section>
         <section className="ws-card">
           <div className="ws-card-header"><div><h2>Informações</h2></div></div>
           <dl className="adm-ficha">{ficha.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>

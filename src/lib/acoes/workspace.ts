@@ -6,7 +6,7 @@ import { exigirLoja } from '@/lib/sessao';
 import { enviarTexto } from '@/lib/evolution';
 import { normalizarVeiculo } from '@/lib/veiculos';
 import { responderPainel } from '@/lib/assistente';
-import { MAX_FOTOS, categoriasSolicitacao, paraSolicitacao, type Agent, type Solicitacao, type Contact, type Entry, type Vehicle } from '@/components/workspace/data';
+import { MAX_FOTOS, categoriasSolicitacao, paraSolicitacao, type Solicitacao, type Contact, type Entry, type Vehicle } from '@/components/workspace/data';
 
 export type Colecao = 'memoria' | 'evento' | 'post' | 'equipe';
 export type Resultado = { ok: true } | { ok: false; erro: string };
@@ -38,6 +38,9 @@ function atualizarPainel() {
 export async function salvarContato(contato: Contact): Promise<Resultado> {
   const { loja, supabase } = await contexto();
   if (contato.name.trim().length < 2) return falha('Informe o nome do contato.');
+  if (contato.downPayment != null && (!Number.isFinite(contato.downPayment) || contato.downPayment < 0 || contato.downPayment > 9999999999.99)) return falha('Informe um valor de entrada válido.');
+  if (contato.hasTradeIn != null && typeof contato.hasTradeIn !== 'boolean') return falha('Informe se há veículo na troca.');
+  if (contato.tradeInVehicle !== undefined && (typeof contato.tradeInVehicle !== 'string' || contato.tradeInVehicle.length > 160)) return falha('Descreva o veículo de entrada em até 160 caracteres.');
 
   const linha = {
     loja_id: loja.id,
@@ -45,6 +48,8 @@ export async function salvarContato(contato: Contact): Promise<Resultado> {
     telefone: contato.phone,
     veiculo: contato.vehicle,
     valor: Number.isFinite(contato.value) ? contato.value : 0,
+    ...(contato.hasTradeIn !== undefined ? { tem_veiculo_troca: contato.hasTradeIn, veiculo_troca: contato.hasTradeIn ? (contato.tradeInVehicle ?? '').trim() : '' } : {}),
+    ...(contato.downPayment !== undefined ? { valor_entrada: contato.downPayment } : {}),
     origem: contato.source,
     etapa: contato.stage,
     responsavel: contato.owner,
@@ -201,22 +206,25 @@ export async function definirIaConversa(contatoId: string, pausada: boolean): Pr
   return ok;
 }
 
-export async function salvarAgente(agente: Agent): Promise<Resultado> {
+export async function definirAgenteAtivo(ativo: boolean): Promise<Resultado> {
+  if (typeof ativo !== 'boolean') return falha('Informe se o agente deve estar ativo.');
   const { loja, supabase } = await contexto();
-  // O check do banco recusaria de qualquer forma; aqui a mensagem é clara.
-  if (agente.enabled && !agente.released) return falha('O agente ainda não foi liberado pela ZLO.');
-  const { error } = await supabase.from('agentes').update({
-    nome: agente.name,
-    loja_nome: agente.store,
-    tom: agente.tone,
-    instrucoes: agente.instructions,
-    saudacao: agente.greeting,
-    transferencia: agente.handoff,
-    horarios: agente.hours,
-    ativo: agente.enabled,
-  }).eq('loja_id', loja.id);
+  const { data: agente, error: erroLeitura } = await supabase.from('agentes')
+    .select('liberado').eq('loja_id', loja.id).maybeSingle();
+  if (erroLeitura) return falhaDoBanco(erroLeitura, 'consultar o agente');
+  if (!agente) return falha('O agente desta loja ainda não está disponível.');
+  if (ativo && !agente.liberado) return falha('O agente ainda não foi liberado pela ZLO.');
 
-  if (error) return falhaDoBanco(error, 'salvar o agente');
+  // Somente o estado de ativação pode vir do workspace. As regras de loja
+  // ativa, liberação e papel do usuário também são garantidas no banco.
+  const { data: atualizado, error } = await supabase.from('agentes')
+    .update({ ativo }).eq('loja_id', loja.id).select('loja_id').maybeSingle();
+  if (error?.message.includes('agente_intervalo_ativacao')) {
+    atualizarPainel();
+    return falha('Aguarde 5 minutos desde a última alteração para ativar ou desativar o agente novamente.');
+  }
+  if (error) return falhaDoBanco(error, 'alterar o estado do agente');
+  if (!atualizado) return falha('Você não tem permissão para ativar ou desativar este agente.');
   atualizarPainel();
   return ok;
 }

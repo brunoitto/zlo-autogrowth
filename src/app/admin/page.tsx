@@ -33,7 +33,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {([['assistente', custoAssistente, soma(l => l.tokens_assistente), Sparkles], ['agente', custoAgente, soma(l => l.tokens_agente), Bot]] as const).map(([origem, custo, tk, Icon]) =>
         <article className="ws-card adm-origem" key={origem}>
           <span className="adm-marca" style={{ background: CORES[origem] }}/>
-          <div><p><Icon size={15}/> {ROTULOS[origem]}</p><strong>{usd(custo)}</strong><small>{tokens(tk)} tokens · {custoAssistente + custoAgente > 0 ? Math.round(custo / (custoAssistente + custoAgente) * 100) : 0}% do gasto</small></div>
+          <div><p><Icon size={15}/> {ROTULOS[origem]}</p><strong>{usd(custo)}</strong><small>{tokens(tk)} tokens · {custoAssistente + custoAgente > 0 ? Math.round(custo / (custoAssistente + custoAgente) * 100) : 0}% do gasto total de IA</small></div>
         </article>)}
     </div>
 

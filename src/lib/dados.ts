@@ -1,6 +1,7 @@
 import { clienteServidor } from './supabase/server';
 import { paraContato, paraMensagem, paraSolicitacao, type Conexao, type Entry, type Message, type State, type Vehicle, type VehicleStatus } from '@/components/workspace/data';
 import type { Loja } from './sessao';
+import { paraArquivo, paraEntrevista } from './conhecimento';
 
 const MENSAGENS_MAXIMO = 3000;
 
@@ -28,7 +29,7 @@ const paraEntrada = (linha: LinhaRegistro): Entry => ({
 export async function carregarWorkspace(loja: Loja): Promise<State> {
   const supabase = await clienteServidor();
 
-  const [contatos, registros, mensagens, agente, conexao, veiculos, numerosAssistente, solicitacoes] = await Promise.all([
+  const [contatos, registros, mensagens, agente, conexao, veiculos, numerosAssistente, solicitacoes, conhecimento, entrevista] = await Promise.all([
     supabase.from('contatos').select('*').order('criado_em', { ascending: true }),
     supabase.from('registros').select('*').order('criado_em', { ascending: true }),
     // As mais recentes primeiro, com teto: uma loja com anos de conversa não
@@ -39,6 +40,9 @@ export async function carregarWorkspace(loja: Loja): Promise<State> {
     supabase.from('veiculos').select('*').order('criado_em', { ascending: false }),
     supabase.from('numeros_assistente').select('id, nome, telefone, pode_alterar').order('criado_em', { ascending: true }),
     supabase.from('solicitacoes').select('*').order('criado_em', { ascending: false }).limit(200),
+    // O RLS já esconde os arquivos de nível interno.
+    supabase.from('conhecimento').select('id, caminho, conteudo, nivel, origem, atualizado_em').order('caminho'),
+    supabase.from('entrevistas').select('respostas, status, enviada_em, gerada_em').maybeSingle(),
   ]);
 
   const linhas = (registros.data ?? []) as LinhaRegistro[];
@@ -51,6 +55,8 @@ export async function carregarWorkspace(loja: Loja): Promise<State> {
     lojaId: loja.id,
     role: loja.papel,
     requests: (solicitacoes.data ?? []).map(paraSolicitacao),
+    knowledge: (conhecimento.data ?? []).map(paraArquivo),
+    interview: paraEntrevista(entrevista.data ?? null),
     assistantNumbers: (numerosAssistente.data ?? []).map(n => ({ id: n.id, name: n.nome, phone: n.telefone, canEdit: n.pode_alterar })),
     vehicles: (veiculos.data ?? []).map((v): Vehicle => ({
       id: v.id,
@@ -84,6 +90,7 @@ export async function carregarWorkspace(loja: Loja): Promise<State> {
       handoff: agente.data?.transferencia ?? '',
       hours: agente.data?.horarios ?? '',
       enabled: agente.data?.ativo ?? false,
+      activationChangedAt: agente.data?.ativacao_alterada_em ?? null,
       released: agente.data?.liberado ?? false,
     },
     settings: { store: loja.nome, email: loja.email ?? '', timezone: loja.timezone },
