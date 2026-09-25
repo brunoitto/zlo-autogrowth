@@ -5,7 +5,7 @@ import { FormAgente, FormLoja } from '@/components/admin/formularios';
 import { GraficoUso } from '@/components/admin/grafico-uso';
 import { SeletorPeriodo } from '@/components/admin/periodo';
 import { data, dataHora, telefone, tokens, usd, ROTULOS } from '@/components/admin/formato';
-import { carregarLoja, inicioDoPeriodo, paraPeriodo, PERIODOS } from '@/lib/admin';
+import { adminCompleto, carregarLoja, inicioDoPeriodo, paraPeriodo, PERIODOS } from '@/lib/admin';
 
 const papeis: Record<string, string> = { dono: 'Dono', gestor: 'Gestor', atendente: 'Atendente' };
 
@@ -38,6 +38,7 @@ export default async function LojaAdminPage({ params, searchParams }: {
     <Link href="/admin/clientes" className="ws-text-link adm-voltar"><ChevronLeft size={14}/> Clientes</Link>
     <div className="ws-page-heading"><div><p className="ws-overline">CLIENTE</p><h1>{loja.nome} <span className={`ws-tag ${loja.ativa ? 'green' : 'red'}`}>{loja.ativa ? 'Ativo' : 'Suspenso'}</span></h1><p>ID {loja.id}</p></div><SeletorPeriodo atual={periodo} base={`/admin/lojas/${loja.id}`}/></div>
 
+    <p style={{ marginBottom: 20 }}><Link href={`/admin/ads?loja=${loja.id}`} className="ws-text-link">Ver Ads e planejamento de mídia →</Link></p>
     <div className="adm-grade-2">
       {(['assistente', 'agente'] as const).map(o => <article className="ws-card adm-origem" key={o}>
         <div><p>{ROTULOS[o]} · {PERIODOS[periodo].toLowerCase()}</p><strong>{usd(custo(o))}</strong><small>{tokens(tk(o))} tokens{o === 'agente' && agente?.limite_mensal_usd != null ? ` · limite mensal ${usd(agente.limite_mensal_usd)}` : ''}</small></div>
@@ -53,7 +54,7 @@ export default async function LojaAdminPage({ params, searchParams }: {
       {agente ? <FormAgente key={agente.atualizado_em} lojaId={loja.id} inicial={agente} modelos={modelos} lojaAtiva={loja.ativa} whatsappConectado={conexao.status === 'conectado'}/>
         : <section className="ws-card ws-form"><p>Esta loja não tem registro de agente.</p></section>}
       <div className="adm-coluna">
-        {papel === 'admin'
+        {adminCompleto(papel)
           ? <FormLoja key={`${loja.ativa}-${loja.modelo_assistente}`} lojaId={loja.id} ativa={loja.ativa} observacoes={loja.observacoes_admin} modeloAssistente={loja.modelo_assistente} modelos={modelos}/>
           : <section className="ws-card">
             <div className="ws-card-header"><div><h2>Conta do cliente</h2><p>Suspender, reativar e observações internas ficam com o administrador completo.</p></div><span className={`ws-tag ${loja.ativa ? 'green' : 'red'}`}>{loja.ativa ? 'Ativo' : 'Suspenso'}</span></div>

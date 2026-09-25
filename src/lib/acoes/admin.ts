@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { exigirAdmin } from '@/lib/admin';
+import { adminCompleto, exigirAdmin } from '@/lib/admin';
 import { caminhoValido, ehNivel, limparRespostas, modelos } from '@/lib/conhecimento';
 import { gerarEGravarBase } from '@/lib/conhecimento-ia';
 import type { Resultado } from './workspace';
@@ -56,7 +56,7 @@ export async function salvarAgenteAdmin(lojaId: string, agente: AgenteForm): Pro
 export async function definirLoja(lojaId: string, ativa: boolean, observacoes: string, modeloAssistente: string): Promise<Resultado> {
   const { supabase, papel } = await exigirAdmin();
   // O banco também recusa; aqui a mensagem é clara.
-  if (papel !== 'admin') return falha('Somente o administrador completo altera a conta do cliente.');
+  if (!adminCompleto(papel)) return falha('Somente o administrador completo altera a conta do cliente.');
   if (!uuid(lojaId)) return falha('Loja inválida.');
 
   const { error } = await supabase.rpc('admin_definir_loja', {

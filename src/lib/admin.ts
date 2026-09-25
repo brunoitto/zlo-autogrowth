@@ -39,13 +39,16 @@ export const exigirAdmin = cache(async () => {
   return { user, supabase, papel };
 });
 
-export type PapelAdmin = 'admin' | 'subadmin';
+export type PapelAdmin = 'big_boss' | 'admin' | 'subadmin';
+
+/** big_boss e admin têm acesso completo; subadmin só opera o painel. */
+export const adminCompleto = (papel: PapelAdmin) => papel !== 'subadmin';
 
 /** Enquanto a migration dos papéis não chega ao banco, `papel_admin` não
  * existe: cai para `eh_admin`, e quem já era admin continua admin completo. */
 async function papelDoUsuario(supabase: Awaited<ReturnType<typeof clienteServidor>>): Promise<PapelAdmin | null> {
   const { data, error } = await supabase.rpc('papel_admin');
-  if (!error) return data === 'admin' || data === 'subadmin' ? data : null;
+  if (!error) return data === 'big_boss' || data === 'admin' || data === 'subadmin' ? data : null;
   const { data: admin } = await supabase.rpc('eh_admin');
   return admin ? 'admin' : null;
 }
@@ -125,6 +128,20 @@ export async function carregarLoja(id: string, periodo: Periodo) {
     uso: (uso.data ?? []).map(u => ({ ...u, custo: Number(u.custo), tokens: Number(u.tokens) })),
     modelos: (modelos.data ?? []).map(m => ({ ...m, preco_entrada: Number(m.preco_entrada), preco_saida: Number(m.preco_saida) })),
   };
+}
+
+/** Gasto da entrevista de onboarding e da geração da base, por loja. */
+export async function carregarUsoConhecimento(periodo: Periodo) {
+  const { supabase } = await exigirAdmin();
+  const { data, error } = await supabase.rpc('admin_uso_conhecimento', { p_desde: inicioDoPeriodo(periodo).toISOString() });
+  falhou(error, 'o gasto da entrevista');
+  return (data ?? []).map(l => ({
+    ...l,
+    chamadas_entrevista: Number(l.chamadas_entrevista), entrada_entrevista: Number(l.entrada_entrevista),
+    saida_entrevista: Number(l.saida_entrevista), custo_entrevista: Number(l.custo_entrevista),
+    chamadas_geracao: Number(l.chamadas_geracao), entrada_geracao: Number(l.entrada_geracao),
+    saida_geracao: Number(l.saida_geracao), custo_geracao: Number(l.custo_geracao),
+  }));
 }
 
 export async function carregarModelos() {

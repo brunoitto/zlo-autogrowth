@@ -39,6 +39,19 @@ export type Database = {
   }
   public: {
     Tables: {
+      ads_contas: {
+        Row: { loja_id: string; conta_id: string; nome: string; moeda: string; fuso: string; meta_mensal: number | null; observacoes: string; sincronizado_em: string | null; dados_desde: string | null; dados_ate: string | null }
+        Insert: { loja_id: string; conta_id: string; nome?: string; moeda?: string; fuso?: string; meta_mensal?: number | null; observacoes?: string; sincronizado_em?: string | null; dados_desde?: string | null; dados_ate?: string | null }
+        Update: { conta_id?: string; nome?: string; moeda?: string; fuso?: string; meta_mensal?: number | null; observacoes?: string; sincronizado_em?: string | null; dados_desde?: string | null; dados_ate?: string | null }
+        Relationships: []
+      }
+      ads_diario: {
+        Row: { loja_id: string; campanha_id: string; dia: string; nome: string; status: string; investimento: number; impressoes: number; cliques: number; leads: number; aquisicoes: number; receita: number; conversas: number }
+        Insert: { loja_id: string; campanha_id: string; dia: string; nome: string; status: string; investimento: number; impressoes: number; cliques: number; leads: number; aquisicoes: number; receita: number; conversas: number }
+        Update: { nome?: string; status?: string }
+        Relationships: []
+      }
+
       agentes: {
         Row: {
           liberado: boolean
@@ -157,6 +170,8 @@ export type Database = {
           veiculo_troca: string
           valor_entrada: number | null
           ia_pausada: boolean
+          ia_pausada_em: string | null
+          ia_pausada_por: string | null
         }
         Insert: {
           atualizado_em?: string
@@ -175,6 +190,8 @@ export type Database = {
           veiculo_troca?: string
           valor_entrada?: number | null
           ia_pausada?: boolean
+          ia_pausada_em?: string | null
+          ia_pausada_por?: string | null
         }
         Update: {
           atualizado_em?: string
@@ -193,6 +210,8 @@ export type Database = {
           veiculo_troca?: string
           valor_entrada?: number | null
           ia_pausada?: boolean
+          ia_pausada_em?: string | null
+          ia_pausada_por?: string | null
         }
         Relationships: [
           {
@@ -539,6 +558,7 @@ export type Database = {
           loja_id: string
           modelo: string
           origem: string
+          recurso: string | null
           tokens_entrada: number
           tokens_saida: number
         }
@@ -549,6 +569,7 @@ export type Database = {
           loja_id: string
           modelo: string
           origem: string
+          recurso?: string | null
           tokens_entrada: number
           tokens_saida: number
         }
@@ -559,6 +580,7 @@ export type Database = {
           loja_id?: string
           modelo?: string
           origem?: string
+          recurso?: string | null
           tokens_entrada?: number
           tokens_saida?: number
         }
@@ -789,6 +811,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_ads_salvar_conta: { Args: { p_loja: string; p_conta: string; p_meta: number | null; p_observacoes: string }; Returns: undefined }
+      ads_gravar_sincronizacao: { Args: { p_loja: string; p_conta: string; p_nome: string; p_moeda: string; p_fuso: string; p_desde: string; p_ate: string; p_linhas: Json }; Returns: undefined }
+      ads_relatorio: { Args: { p_loja: string; p_desde: string; p_ate: string }; Returns: Json }
+
       admin_crm_anotar: {
         Args: { p_lead: string; p_texto: string }
         Returns: undefined
@@ -875,6 +901,14 @@ export type Database = {
       admin_salvar_modelo: {
         Args: { p_ativo: boolean; p_id: string; p_nome: string; p_preco_entrada: number; p_preco_saida: number }
         Returns: undefined
+      }
+      admin_uso_conhecimento: {
+        Args: { p_desde: string }
+        Returns: {
+          loja_id: string; loja_nome: string; status_entrevista: string | null; gerada_em: string | null
+          chamadas_entrevista: number; entrada_entrevista: number; saida_entrevista: number; custo_entrevista: number
+          chamadas_geracao: number; entrada_geracao: number; saida_geracao: number; custo_geracao: number
+        }[]
       }
       admin_uso_diario: {
         Args: { p_desde: string; p_loja?: string }
@@ -970,7 +1004,7 @@ export type Database = {
         Returns: { contato_id: string; loja_id: string; mensagem_id: string; precisa_ia: boolean }[]
       }
       registrar_uso_ia_servidor: {
-        Args: { p_loja: string; p_modelo: string; p_origem: string; p_tokens_entrada: number; p_tokens_saida: number }
+        Args: { p_loja: string; p_modelo: string; p_origem: string; p_recurso?: string; p_tokens_entrada: number; p_tokens_saida: number }
         Returns: undefined
       }
       registrar_uso_ia: {

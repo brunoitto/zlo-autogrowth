@@ -1,14 +1,14 @@
 export const navigation = [
   { label: 'WORKSPACE', items: [{ id: 'inicio', label: 'Início', icon: 'home' }, { id: 'memoria', label: 'Memória', icon: 'database' }, { id: 'assistente', label: 'Assistente ZLO', icon: 'sparkles' }, { id: 'assistente-whatsapp', label: 'Assistente no WhatsApp', icon: 'phone' }, { id: 'agentes', label: 'Agentes de IA', icon: 'bot' }] },
   { label: 'OPERAÇÃO', items: [{ id: 'atendimento', label: 'Atendimento', icon: 'message' }, { id: 'pipeline', label: 'Pipeline CRM', icon: 'kanban' }, { id: 'contatos', label: 'Contatos', icon: 'users' }, { id: 'estoque', label: 'Estoque', icon: 'car' }, { id: 'fipe', label: 'Tabela FIPE', icon: 'tag' }, { id: 'agenda', label: 'Agenda', icon: 'calendar' }, { id: 'configuracoes', label: 'Configurações', icon: 'settings' }] },
-  { label: 'MARKETING', items: [{ id: 'planejador', label: 'Planejador social', icon: 'send' }, { id: 'calendario', label: 'Calendário', icon: 'calendar' }] },
+  { label: 'MARKETING', items: [{ id: 'ads', label: 'Ads', icon: 'chart' }, { id: 'planejador', label: 'Planejador social', icon: 'send' }, { id: 'calendario', label: 'Calendário', icon: 'calendar' }] },
   { label: 'GESTÃO', items: [{ id: 'conexoes', label: 'Conexões', icon: 'plug' }, { id: 'equipes', label: 'Equipes', icon: 'team' }, { id: 'solicitacoes', label: 'Solicitações', icon: 'inbox' }, { id: 'plano', label: 'Plano e uso', icon: 'chart' }] },
 ];
 export const stages = ['Novo lead', 'Em atendimento', 'Qualificado', 'Visita agendada', 'Negociação', 'Venda concluída', 'Perdido'];
 import type { Tables } from '@/lib/supabase/types';
 import type { ArquivoConhecimento, Entrevista } from '@/lib/conhecimento';
 
-export type Contact = { hasTradeIn?: boolean | null; tradeInVehicle?: string; downPayment?: number | null; id: string; name: string; phone: string; vehicle: string; value: number; source: string; stage: string; owner: string; notes: string; iaPaused: boolean };
+export type Contact = { hasTradeIn?: boolean | null; tradeInVehicle?: string; downPayment?: number | null; id: string; name: string; phone: string; vehicle: string; value: number; source: string; stage: string; owner: string; notes: string; iaPaused: boolean; iaPausedAt?: string | null; iaPausedBy?: string | null };
 export type MessageType = 'texto' | 'audio' | 'imagem' | 'video' | 'documento' | 'figurinha' | 'localizacao' | 'contato' | 'outro';
 /** status: 'pendente' = aguardando a IA; 'falhou' = não enviada (loja) ou IA desistiu (cliente). */
 export type Message = { id: string; contactId: string; author: 'cliente' | 'loja' | 'agente'; content: string; type: MessageType; status: string; at: string };
@@ -59,7 +59,7 @@ const TIPOS: MessageType[] = ['texto', 'audio', 'imagem', 'video', 'documento', 
  * eventos do Realtime, que trazem a linha crua. */
 export const paraContato = (c: Tables<'contatos'>): Contact => ({
   id: c.id, name: c.nome, phone: c.telefone, vehicle: c.veiculo, value: Number(c.valor), source: c.origem,
-  stage: c.etapa, owner: c.responsavel, notes: c.notas, iaPaused: c.ia_pausada,
+  stage: c.etapa, owner: c.responsavel, notes: c.notas, iaPaused: c.ia_pausada, iaPausedAt: c.ia_pausada_em ?? null, iaPausedBy: c.ia_pausada_por ?? null,
   hasTradeIn: c.tem_veiculo_troca ?? null, tradeInVehicle: c.veiculo_troca ?? '', downPayment: c.valor_entrada == null ? null : Number(c.valor_entrada),
 });
 

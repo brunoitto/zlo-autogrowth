@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ArrowLeft, ArrowUpRight, Bot, FileText, Image as ImageIcon, MapPin, MessageCircle, Mic, MoreHorizontal, Search, SendHorizontal, Smile, UserRound, Video, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bot, FileText, Hand, Image as ImageIcon, MapPin, MessageCircle, Mic, MoreHorizontal, Search, SendHorizontal, Smile, UserRound, Video, type LucideIcon } from 'lucide-react';
 import type { Contact, Message, MessageType } from './data';
 
 const MIDIA: Partial<Record<MessageType, { icon: LucideIcon; rotulo: string }>> = {
@@ -41,22 +41,33 @@ function rotuloDia(iso: string) {
 /** Hora na lista: hoje mostra a hora; antes disso, a data curta. */
 const quandoNaLista = (iso: string) => (diaDe(iso) === new Date().toDateString() ? hora(iso) : new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }));
 
+/** 'Pausada por você às 14:32', 'Pausada pelo WhatsApp da loja em 24/09 às 09:10'. */
+function autoriaPausa(c: Contact, usuario: string) {
+  const por = !c.iaPausedBy ? '' : c.iaPausedBy === 'whatsapp' ? ' pelo WhatsApp da loja'
+    : c.iaPausedBy === usuario ? ' por você' : ` por ${c.iaPausedBy}`;
+  const quando = !c.iaPausedAt ? '' : diaDe(c.iaPausedAt) === new Date().toDateString() ? ` às ${hora(c.iaPausedAt)}`
+    : ` em ${new Date(c.iaPausedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${hora(c.iaPausedAt)}`;
+  return `Pausada${por}${quando}`;
+}
+
 function previa(m: Message) {
   const midia = m.type !== 'texto' ? MIDIA[m.type]?.rotulo : null;
   const texto = midia ? `${midia}${m.content ? `: ${m.content}` : ''}` : m.content;
   return m.author === 'loja' ? `Você: ${texto}` : m.author === 'agente' ? `IA: ${texto}` : texto;
 }
 
-export function Atendimento({ contacts, messages, connected, agentEnabled, onEdit, onSend, onToggleIa }: {
+export function Atendimento({ contacts, messages, connected, agentEnabled, usuario, onEdit, onSend, onToggleIa }: {
   contacts: Contact[];
   messages: Record<string, Message[]>;
   connected: boolean;
   agentEnabled: boolean;
+  usuario: string;
   onEdit: (c: Contact) => void;
   onSend: (contactId: string, text: string) => void;
   onToggleIa: (contactId: string, paused: boolean) => void;
 }) {
   const [busca, setBusca] = useState('');
+  const [filtro, setFiltro] = useState<'todas' | 'ia' | 'humano'>('todas');
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const fimRef = useRef<HTMLDivElement>(null);
   const textoRef = useRef<HTMLTextAreaElement>(null);
@@ -67,6 +78,7 @@ export function Atendimento({ contacts, messages, connected, agentEnabled, onEdi
   // contato, para começar uma conversa nova.
   const lista = contacts
     .filter(c => (termo ? `${c.name} ${c.phone} ${c.vehicle}`.toLowerCase().includes(termo) : Boolean(ultima(c))))
+    .filter(c => filtro === 'todas' || (filtro === 'humano') === c.iaPaused)
     .sort((a, b) => (ultima(b)?.at ?? '').localeCompare(ultima(a)?.at ?? ''));
 
   const contato = contacts.find(c => c.id === selecionado) ?? null;
@@ -87,12 +99,19 @@ export function Atendimento({ contacts, messages, connected, agentEnabled, onEdi
   }
 
   const iaAtendendo = agentEnabled && contato && !contato.iaPaused;
+  const comConversa = contacts.filter(c => ultima(c));
+  const FILTROS = [
+    { id: 'todas', rotulo: 'Todas', total: comConversa.length },
+    { id: 'ia', rotulo: 'Com a IA', total: comConversa.filter(c => !c.iaPaused).length },
+    { id: 'humano', rotulo: 'Com atendente', total: comConversa.filter(c => c.iaPaused).length },
+  ] as const;
 
   return <section className={`in-root ${contato ? 'tem-conversa' : ''}`}>
     <div className="in-lista">
       <label className="ws-search"><Search size={16}/><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar ou iniciar conversa" aria-label="Buscar conversa"/></label>
+      <div className="in-filtros" role="group" aria-label="Filtrar conversas">{FILTROS.map(f => <button key={f.id} type="button" aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>{f.rotulo}<span>{f.total}</span></button>)}</div>
       <div className="in-itens">
-        {lista.length === 0 && <p className="in-vazio">{termo ? 'Nenhum contato encontrado.' : connected ? 'As conversas do WhatsApp aparecem aqui assim que chegarem.' : 'Conecte o WhatsApp da loja para ver as conversas aqui.'}</p>}
+        {lista.length === 0 && <p className="in-vazio">{termo ? 'Nenhum contato encontrado.' : filtro === 'humano' ? 'Nenhuma conversa com atendente no momento.' : filtro === 'ia' ? 'Nenhuma conversa com a IA no momento.' : connected ? 'As conversas do WhatsApp aparecem aqui assim que chegarem.' : 'Conecte o WhatsApp da loja para ver as conversas aqui.'}</p>}
         {lista.map(c => {
           const m = ultima(c);
           return <button key={c.id} className={c.id === selecionado ? 'ativo' : ''} onClick={() => setSelecionado(c.id)}>
@@ -100,6 +119,7 @@ export function Atendimento({ contacts, messages, connected, agentEnabled, onEdi
             <span className="in-item-texto">
               <span className="in-item-topo"><strong>{nomeDe(c)}</strong>{m && <time dateTime={m.at}>{quandoNaLista(m.at)}</time>}</span>
               <span className="in-item-previa">{m ? previa(m) : formatarFone(c.phone) || 'Sem mensagens'}</span>
+              {c.iaPaused && <span className="in-item-humano" title={autoriaPausa(c, usuario)}><Hand size={11}/>{c.iaPausedBy === 'whatsapp' ? 'Respondida pelo celular' : c.iaPausedBy === usuario ? 'Com você' : c.iaPausedBy ? `Com ${c.iaPausedBy.split('@')[0]}` : 'Atendente no controle'}</span>}
             </span>
           </button>;
         })}
@@ -112,13 +132,14 @@ export function Atendimento({ contacts, messages, connected, agentEnabled, onEdi
           <button className="ws-icon in-voltar" onClick={() => setSelecionado(null)} aria-label="Voltar para a lista"><ArrowLeft size={19}/></button>
           <span className="ws-avatar">{iniciais(nomeDe(contato))}</span>
           <div className="in-cabecalho-texto"><h2>{nomeDe(contato)}</h2><p>{[nomeDe(contato) !== formatarFone(contato.phone) && formatarFone(contato.phone), contato.stage].filter(Boolean).join(' · ')}</p></div>
-          {agentEnabled && <div className={`in-ia ${iaAtendendo ? 'ligada' : ''}`}>
-            <span><Bot size={15}/>{iaAtendendo ? 'IA atendendo' : 'IA pausada'}</span>
-            <button type="button" onClick={() => onToggleIa(contato.id, !contato.iaPaused)}>{iaAtendendo ? 'Assumir conversa' : 'Devolver para a IA'}</button>
-          </div>}
+          <div className={`in-ia ${iaAtendendo ? 'ligada' : ''}`}>
+            <span><Bot size={15}/>{contato.iaPaused ? 'IA pausada' : agentEnabled ? 'IA atendendo' : 'IA desligada'}</span>
+            <button type="button" onClick={() => onToggleIa(contato.id, !contato.iaPaused)}>{contato.iaPaused ? <><Bot size={14}/>Devolver para a IA</> : <><Hand size={14}/>Pausar IA</>}</button>
+          </div>
           <button className="ws-icon" onClick={() => onEdit(contato)} aria-label="Editar contato"><MoreHorizontal size={19}/></button>
         </header>
 
+        {contato.iaPaused && <div className="in-pausa" role="status"><Hand size={16}/><p><strong>IA pausada nesta conversa.</strong> {autoriaPausa(contato, usuario)}. A IA não responde este cliente até alguém devolver.</p><button type="button" onClick={() => onToggleIa(contato.id, false)}>Devolver para a IA</button></div>}
         <div className="in-mensagens">
           {conversa.length === 0 && <p className="in-vazio">Nenhuma mensagem ainda. Escreva abaixo para começar a conversa.</p>}
           {conversa.map((m, i) => {

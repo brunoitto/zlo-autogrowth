@@ -22,8 +22,11 @@ type RespostaOpenAI = {
   error?: { message?: string };
 };
 
-/** Tokens gastos entram no consumo da loja, mesmo quando a resposta falha. */
-async function chamar(servico: Servico, lojaId: string, modelo: string, corpo: Record<string, unknown>, temperatura: number, timeout: number) {
+/** Tokens gastos entram no consumo da loja, mesmo quando a resposta falha.
+ * `recurso` separa entrevista e geração no painel de gastos do admin. */
+type Recurso = 'entrevista' | 'geracao_base';
+
+async function chamar(servico: Servico, lojaId: string, recurso: Recurso, modelo: string, corpo: Record<string, unknown>, temperatura: number, timeout: number) {
   let json: RespostaOpenAI | null = null;
   try {
     const resposta = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -44,7 +47,7 @@ async function chamar(servico: Servico, lojaId: string, modelo: string, corpo: R
   } finally {
     const entrada = json?.usage?.prompt_tokens ?? 0, saida = json?.usage?.completion_tokens ?? 0;
     if (entrada || saida) {
-      const { error } = await servico.rpc('registrar_uso_ia_servidor', { p_loja: lojaId, p_origem: 'assistente', p_modelo: modelo, p_tokens_entrada: entrada, p_tokens_saida: saida });
+      const { error } = await servico.rpc('registrar_uso_ia_servidor', { p_loja: lojaId, p_origem: 'assistente', p_modelo: modelo, p_tokens_entrada: entrada, p_tokens_saida: saida, p_recurso: recurso });
       if (error) console.error('Base de conhecimento: falha ao registrar uso —', error.message);
     }
   }
@@ -144,7 +147,7 @@ export async function conduzirEntrevista(lojaId: string, respostasAtuais: Record
   if (!conversa.length) mensagens.push({ role: 'user', content: '(O lojista abriu a entrevista. Apresente-se em duas frases, diga que leva uns 15 minutos e que dá para parar e continuar depois, e faça a primeira pergunta.)' });
 
   for (let rodada = 0; rodada < RODADAS_MAXIMAS; rodada++) {
-    const msg = await chamar(ctx.servico, lojaId, ctx.modelo, { messages: mensagens, tools: ferramentasEntrevista }, 0.5, 60_000);
+    const msg = await chamar(ctx.servico, lojaId, 'entrevista', ctx.modelo, { messages: mensagens, tools: ferramentasEntrevista }, 0.5, 60_000);
     if (!msg) return { ok: false, erro: 'Não consegui responder agora. Tente de novo em instantes.' };
     if (!msg.tool_calls?.length) {
       const texto = msg.content?.trim();
@@ -221,7 +224,7 @@ export async function gerarEGravarBase(lojaId: string): Promise<{ ok: true; grav
   const { respostas } = paraEntrevista(data ?? null);
   if (!Object.keys(respostas).length) return { ok: false, erro: 'A entrevista ainda não tem respostas.' };
 
-  const msg = await chamar(servico, lojaId, ctx.modelo, { messages: promptGeracao(ctx.nome, respostas), response_format: { type: 'json_object' } }, 0.2, 180_000);
+  const msg = await chamar(servico, lojaId, 'geracao_base', ctx.modelo, { messages: promptGeracao(ctx.nome, respostas), response_format: { type: 'json_object' } }, 0.2, 180_000);
   if (!msg) return { ok: false, erro: 'A IA não respondeu. Tente de novo em instantes.' };
 
   let bruto: unknown;

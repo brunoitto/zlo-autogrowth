@@ -3,23 +3,32 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, Building2, ChevronRight, Cpu, Inbox, KanbanSquare, LayoutDashboard, LogOut, Menu, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, Building2, ChevronRight, Cpu, Inbox, ClipboardList, KanbanSquare, LayoutDashboard, Megaphone, LogOut, Menu, ShieldCheck } from 'lucide-react';
 import { ThemeSelector } from '@/components/theme-selector';
 import { Brand } from '@/components/ui';
 import { sair } from '@/lib/acoes/auth';
+import type { PapelAdmin } from '@/lib/admin';
 
 const itens = [
   { href: '/admin', label: 'Visão geral', icon: LayoutDashboard },
+  { href: '/admin/ads', label: 'Ads', icon: Megaphone },
   { href: '/admin/crm', label: 'CRM de vendas', icon: KanbanSquare },
   { href: '/admin/solicitacoes', label: 'Solicitações', icon: Inbox },
   { href: '/admin/clientes', label: 'Clientes', icon: Building2 },
+  { href: '/admin/entrevista', label: 'Gasto da entrevista', icon: ClipboardList },
   { href: '/admin/modelos', label: 'Modelos e preços', icon: Cpu },
 ];
+
+const PAPEIS: Record<PapelAdmin, { sigla: string; nome: string }> = {
+  big_boss: { sigla: 'BB', nome: 'BIG BOSS' },
+  admin: { sigla: 'AD', nome: 'Administrador' },
+  subadmin: { sigla: 'SA', nome: 'Sub-admin' },
+};
 
 const ativo = (atual: string, href: string) =>
   href === '/admin' ? atual === '/admin' : atual.startsWith(href) || (href === '/admin/clientes' && atual.startsWith('/admin/lojas'));
 
-export function AdminShell({ email, papel, children }: { email: string; papel: 'admin' | 'subadmin'; children: ReactNode }) {
+export function AdminShell({ email, papel, children }: { email: string; papel: PapelAdmin; children: ReactNode }) {
   const atual = usePathname();
   const [menu, setMenu] = useState(false);
   const pagina = itens.find(i => ativo(atual, i.href))?.label ?? 'Admin';
@@ -36,7 +45,7 @@ export function AdminShell({ email, papel, children }: { email: string; papel: '
       </nav>
       <div className="ws-sidebar-bottom">
         <Link className="ws-text-link adm-voltar" href="/dashboard">Abrir meu workspace <ArrowUpRight size={14}/></Link>
-        <form action={sair} className="ws-profile"><span className="ws-avatar">{papel === 'admin' ? 'AD' : 'SA'}</span><span><strong>{papel === 'admin' ? 'Administrador' : 'Sub-admin'}</strong><small>{email}</small></span><button className="ws-icon" aria-label="Sair"><LogOut size={16}/></button></form>
+        <form action={sair} className="ws-profile"><span className="ws-avatar">{PAPEIS[papel].sigla}</span><span><strong>{PAPEIS[papel].nome}</strong><small>{email}</small></span><button className="ws-icon" aria-label="Sair"><LogOut size={16}/></button></form>
       </div>
     </aside>
     <div className="ws-workspace">

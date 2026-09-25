@@ -1,5 +1,12 @@
 {
   "crons": [
-    { "path": "/api/cron/retomar-atendimento", "schedule": "0 3 * * *" }
+    {
+      "path": "/api/cron/retomar-atendimento",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/sincronizar-ads",
+      "schedule": "0 7 * * *"
+    }
   ]
 }

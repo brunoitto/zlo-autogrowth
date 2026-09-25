@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { exigirAdmin } from '@/lib/admin';
+import { adminCompleto, exigirAdmin } from '@/lib/admin';
 import { ehEtapa, FAIXAS_ESTOQUE, type LeadCrmForm, type NotaCrm } from '@/lib/crm';
 import type { Resultado } from './workspace';
 
@@ -80,7 +80,7 @@ export async function anotarLeadCrm(id: string, nota: string): Promise<Resultado
 export async function excluirLeadCrm(id: string): Promise<Resultado> {
   const { supabase, papel } = await exigirAdmin();
   // O banco também recusa; aqui a mensagem é clara.
-  if (papel !== 'admin') return falha('Somente o administrador completo exclui leads.');
+  if (!adminCompleto(papel)) return falha('Somente o administrador completo exclui leads.');
   if (!uuid(id)) return falha('Lead inválido.');
 
   const { error } = await supabase.rpc('admin_crm_excluir', { p_id: id });
