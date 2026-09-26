@@ -34,7 +34,7 @@ export async function carregarWorkspace(loja: Loja): Promise<State> {
     supabase.from('registros').select('*').order('criado_em', { ascending: true }),
     // As mais recentes primeiro, com teto: uma loja com anos de conversa não
     // pode carregar tudo a cada abertura do painel.
-    supabase.from('mensagens').select('id, contato_id, autor, conteudo, tipo, status, criada_em').order('criada_em', { ascending: false }).limit(MENSAGENS_MAXIMO),
+    supabase.from('mensagens').select('id, contato_id, autor, conteudo, tipo, status, entrega, criada_em').order('criada_em', { ascending: false }).limit(MENSAGENS_MAXIMO),
     supabase.from('agentes').select('*').maybeSingle(),
     supabase.from('conexoes').select('*').maybeSingle(),
     supabase.from('veiculos').select('*').order('criado_em', { ascending: false }),

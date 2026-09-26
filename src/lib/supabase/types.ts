@@ -52,9 +52,9 @@ export type Database = {
         Relationships: []
       }
       atendimento_zlo_mensagens: {
-        Row: { id: string; lead_id: string; autor: string; conteudo: string; tipo: string; status: string; external_message_id: string | null; criada_em: string }
-        Insert: { id?: string; lead_id: string; autor: string; conteudo: string; tipo?: string; status?: string; external_message_id?: string | null; criada_em?: string }
-        Update: { status?: string; external_message_id?: string | null }
+        Row: { id: string; lead_id: string; autor: string; conteudo: string; tipo: string; status: string; external_message_id: string | null; entrega: string | null; criada_em: string }
+        Insert: { id?: string; lead_id: string; autor: string; conteudo: string; tipo?: string; status?: string; external_message_id?: string | null; entrega?: string | null; criada_em?: string }
+        Update: { status?: string; external_message_id?: string | null; entrega?: string | null }
         Relationships: []
       }
 
@@ -369,6 +369,7 @@ export type Database = {
       mensagens: {
         Row: {
           external_message_id: string | null
+          entrega: string | null
           status: string
           tentativas: number
           autor: string
@@ -381,6 +382,7 @@ export type Database = {
         }
         Insert: {
           external_message_id?: string | null
+          entrega?: string | null
           status?: string
           tentativas?: number
           autor?: string
@@ -393,6 +395,7 @@ export type Database = {
         }
         Update: {
           external_message_id?: string | null
+          entrega?: string | null
           status?: string
           tentativas?: number
           autor?: string
@@ -835,6 +838,10 @@ export type Database = {
     Functions: {
       registrar_mensagem_comercial_zlo: {
         Args: { p_telefone: string; p_external_id: string; p_conteudo: string; p_push_name: string; p_from_me: boolean; p_tipo: string }
+        Returns: undefined
+      }
+      registrar_recibo_whatsapp: {
+        Args: { p_instancia: string; p_ids: string[]; p_estado: string; p_comercial: boolean }
         Returns: undefined
       }
 

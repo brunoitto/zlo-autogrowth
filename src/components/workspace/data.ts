@@ -10,8 +10,9 @@ import type { ArquivoConhecimento, Entrevista } from '@/lib/conhecimento';
 
 export type Contact = { hasTradeIn?: boolean | null; tradeInVehicle?: string; downPayment?: number | null; id: string; name: string; phone: string; vehicle: string; value: number; source: string; stage: string; owner: string; notes: string; iaPaused: boolean; iaPausedAt?: string | null; iaPausedBy?: string | null };
 export type MessageType = 'texto' | 'audio' | 'imagem' | 'video' | 'documento' | 'figurinha' | 'localizacao' | 'contato' | 'outro';
-/** status: 'pendente' = aguardando a IA; 'falhou' = não enviada (loja) ou IA desistiu (cliente). */
-export type Message = { id: string; contactId: string; author: 'cliente' | 'loja' | 'agente'; content: string; type: MessageType; status: string; at: string };
+/** status: 'pendente' = aguardando a IA; 'falhou' = não enviada (loja) ou IA desistiu (cliente).
+ * delivery: recibo do WhatsApp do cliente; ausente = só enviada. */
+export type Message = { id: string; contactId: string; author: 'cliente' | 'loja' | 'agente'; content: string; type: MessageType; status: string; delivery?: 'entregue' | 'lida'; at: string };
 export type Entry = { id: string; title: string; content: string; date: string; type: string };
 export type Agent = { activationChangedAt?: string | null; name: string; store: string; tone: string; instructions: string; greeting: string; handoff: string; hours: string; enabled: boolean; released: boolean };
 export const vehicleStatus = { disponivel: 'Disponível', reservado: 'Reservado', vendido: 'Vendido' } as const;
@@ -63,11 +64,12 @@ export const paraContato = (c: Tables<'contatos'>): Contact => ({
   hasTradeIn: c.tem_veiculo_troca ?? null, tradeInVehicle: c.veiculo_troca ?? '', downPayment: c.valor_entrada == null ? null : Number(c.valor_entrada),
 });
 
-export const paraMensagem = (m: Pick<Tables<'mensagens'>, 'id' | 'contato_id' | 'autor' | 'conteudo' | 'tipo' | 'status' | 'criada_em'>): Message => ({
+export const paraMensagem = (m: Pick<Tables<'mensagens'>, 'id' | 'contato_id' | 'autor' | 'conteudo' | 'tipo' | 'status' | 'criada_em'> & { entrega?: string | null }): Message => ({
   id: m.id, contactId: m.contato_id,
   author: m.autor === 'cliente' || m.autor === 'agente' ? m.autor : 'loja',
   content: m.conteudo, type: TIPOS.includes(m.tipo as MessageType) ? m.tipo as MessageType : 'outro',
   status: m.status, at: m.criada_em,
+  ...(m.entrega === 'entregue' || m.entrega === 'lida' ? { delivery: m.entrega } : {}),
 });
 
 export const paraSolicitacao = (s: Tables<'solicitacoes'>): Solicitacao => ({

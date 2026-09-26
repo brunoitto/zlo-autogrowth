@@ -40,6 +40,8 @@
 .in-bolha{max-width:min(560px,78%);padding:8px 12px 6px;border-radius:10px;margin:2px 0;font-size:15px;line-height:1.5;align-self:flex-start;background:var(--theme-raised,#1f2229);border:1px solid var(--theme-line,#2d3139);border-top-left-radius:3px}
 .in-bolha p{white-space:pre-wrap;overflow-wrap:anywhere}
 .in-bolha small{display:block;text-align:right;font-size:11px;color:var(--theme-muted,#8a909c);margin-top:2px}
+.in-tiques{display:inline-flex;vertical-align:-3px;margin-left:4px;color:var(--theme-muted,#8a909c)}
+.in-tiques.lida{color:#53bdeb}
 .in-bolha.loja,.in-bolha.agente{align-self:flex-end;border-radius:10px;border-top-right-radius:3px}
 .in-bolha.loja{background:var(--theme-raised,#3a2419);border-color:#5a3524}
 .in-bolha.agente{background:var(--theme-raised,#1c2a3a);border-color:#2c4460}

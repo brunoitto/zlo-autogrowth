@@ -146,7 +146,8 @@ export async function abrirSessao(lojaId: string) {
   return chamar<{ jid?: string }>(rotas.conectar, {
     metodo: 'POST',
     apikey: tokenDaInstancia(lojaId, cfg.segredo),
-    corpo: { webhookUrl: cfg.webhook, subscribe: ['MESSAGE'] },
+    // READ_RECEIPT traz os tiques de entregue/lida do atendimento.
+    corpo: { webhookUrl: cfg.webhook, subscribe: ['MESSAGE', 'READ_RECEIPT'] },
   });
 }
 

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
-import { ArrowLeft, ArrowUpRight, Bot, FileText, Hand, Image as ImageIcon, MapPin, MessageCircle, Mic, MoreHorizontal, Phone, PanelRight, X, Users, Instagram, Globe, Search, SendHorizontal, Smile, UserRound, Video, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bot, Check, CheckCheck, FileText, Hand, Image as ImageIcon, MapPin, MessageCircle, Mic, MoreHorizontal, Phone, PanelRight, X, Users, Instagram, Globe, Search, SendHorizontal, Smile, UserRound, Video, type LucideIcon } from 'lucide-react';
 import { ResponsavelSelect } from './responsavel-select';
 import { nomeAssinatura, separarAssinatura } from '@/lib/assinatura-atendimento';
 import { linkWhatsapp, reais } from '@/lib/crm';
@@ -18,6 +18,14 @@ function Canal({ origem }: { origem: string }) {
 }
 function Avatar({ contato }: { contato: Contact }) {
   return <span className="in-avatar"><span className="ws-avatar">{iniciais(nomeDe(contato))}</span>{contato.source.toLowerCase() === 'whatsapp' && <span className="in-avatar-canal"><WhatsappIcon size={12}/></span>}</span>;
+}
+
+/** Os tiques do WhatsApp: um = enviada, dois = entregue, dois azuis = lida.
+ * Lida depende do cliente não ter desligado a confirmação de leitura. */
+function Tiques({ entrega }: { entrega?: 'entregue' | 'lida' }) {
+  const rotulo = entrega === 'lida' ? 'Lida' : entrega === 'entregue' ? 'Entregue' : 'Enviada';
+  const Icone = entrega ? CheckCheck : Check;
+  return <span className={`in-tiques ${entrega ?? ''}`} role="img" aria-label={rotulo} title={rotulo}><Icone size={15}/></span>;
 }
 
 const MIDIA: Partial<Record<MessageType, { icon: LucideIcon; rotulo: string }>> = {
@@ -195,6 +203,7 @@ export function Atendimento({ contacts, messages, connected, agentEnabled, usuar
                 {m.content && <p>{assinatura ? <><strong>{assinatura.nome}</strong><br/>{assinatura.mensagem}</> : m.content}</p>}
                 <small>
                   {m.status === 'enviando' ? 'Enviando…' : m.author === 'loja' && m.status === 'falhou' ? 'Não enviada' : hora(m.at)}
+                  {m.author !== 'cliente' && m.status === 'processada' && <Tiques entrega={m.delivery}/>}
                 </small>
               </div>
             </div>;

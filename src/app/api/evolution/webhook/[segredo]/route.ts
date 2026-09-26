@@ -29,7 +29,11 @@ type Payload = {
   event?: string;
   instanceName?: string;
   instance?: string;
+  /** Só no Receipt: "Delivered", "Read" ou "ReadSelf" (o próprio celular leu). */
+  state?: string;
   data?: {
+    Chat?: string;
+    MessageIDs?: string[];
     Info?: {
       Chat?: string; SenderAlt?: string; RecipientAlt?: string;
       IsFromMe?: boolean; ID?: string; PushName?: string;
@@ -105,6 +109,18 @@ function lerMensagem(m: MensagemBruta | undefined): { tipo: string; texto: strin
   return null;
 }
 
+/** Recibo de entrega/leitura (whatsmeow events.Receipt). Só chega se a
+ * instância assinar READ_RECEIPT (ver abrirSessao). "ReadSelf" é a loja
+ * lendo a conversa no próprio celular — não diz nada sobre o cliente. */
+function lerRecibo(p: Payload): { instancia: string; ids: string[]; estado: 'entregue' | 'lida' } | null {
+  if (p.event !== 'Receipt') return null;
+  const instancia = p.instanceName ?? p.instance;
+  const estado = p.state === 'Delivered' ? 'entregue' : p.state === 'Read' ? 'lida' : null;
+  const ids = (p.data?.MessageIDs ?? []).filter(id => typeof id === 'string' && id.length > 0);
+  if (!instancia || !estado || !ids.length || p.data?.Chat?.endsWith('@g.us')) return null;
+  return { instancia, ids, estado };
+}
+
 /** Sempre 200 para evento que não nos interessa — não é erro, é filtro.
  * Só falha de verdade (nossa, ao gravar) devolve 500, para a Evolution ter
  * motivo pra tentar de novo; o índice de idempotência garante que reenvio
@@ -116,6 +132,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!segredoValido(segredo)) return new NextResponse(null, { status: 404 });
 
   const payload = (await request.json().catch(() => null)) as Payload | null;
+
+  const recibo = payload && lerRecibo(payload);
+  if (recibo) {
+    const supabase = clienteServico();
+    if (!supabase) return ignorado();
+    const { error } = await supabase.rpc('registrar_recibo_whatsapp', {
+      p_instancia: recibo.instancia, p_ids: recibo.ids, p_estado: recibo.estado,
+      p_comercial: recibo.instancia === nomeDaInstancia(INSTANCIA_COMERCIAL_ZLO),
+    });
+    // Recibo perdido só deixa o tique desatualizado; não vale reenvio.
+    if (error) console.error('Webhook Evolution: falha ao registrar recibo —', error.message);
+    return ignorado();
+  }
+
   const evento = payload && lerEvento(payload);
   if (!evento || !ehConversaIndividual(evento.jid)) return ignorado();
 
