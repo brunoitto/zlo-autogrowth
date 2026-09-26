@@ -5,6 +5,8 @@ import type { Database } from './types';
  * causa do webhook da Evolution, que chega sem sessão do Supabase Auth (é a
  * VPS chamando o nosso servidor, não um usuário logado) — não há como
  * autenticar isso como `authenticated` para passar pelas policies normais.
+ * O atendimento comercial da ZLO também o usa, somente após exigirAdmin;
+ * seus dados ficam em tabelas próprias, separadas dos lojistas.
  *
  * Nunca importe este arquivo de código que possa rodar no navegador: a
  * service_role key dá acesso de leitura e escrita a TODAS as lojas. O guarda

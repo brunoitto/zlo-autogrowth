@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { clienteServidor } from '@/lib/supabase/server';
 import { exigirLoja } from '@/lib/sessao';
+import { assinarMensagem, nomeAssinatura } from '@/lib/assinatura-atendimento';
 import { enviarTexto } from '@/lib/evolution';
 import { normalizarVeiculo } from '@/lib/veiculos';
 import { responderPainel } from '@/lib/assistente';
@@ -162,21 +163,35 @@ export async function removerRegistro(id: string): Promise<Resultado> {
   return ok;
 }
 
+export async function atribuirResponsavelContato(contatoId: string, nome: string): Promise<Resultado> {
+  const { loja, supabase } = await contexto();
+  if (typeof nome !== 'string') return falha('Responsável inválido.');
+  if (nome) {
+    const { data: equipe, error } = await supabase.from('registros').select('id').eq('loja_id', loja.id).eq('colecao', 'equipe').eq('titulo', nome).limit(1);
+    if (error || !equipe?.length) return falha('Selecione uma pessoa cadastrada em Equipes.');
+  }
+  const { data, error } = await supabase.from('contatos').update({ responsavel: nome }).eq('loja_id', loja.id).eq('id', contatoId).select('id').single();
+  if (error || !data) return falha('Não foi possível atribuir o responsável.');
+  return ok;
+}
+
 /** Responde o cliente pelo WhatsApp da loja. A linha é gravada antes do envio
  * para o eco do webhook ser reconhecido (ver registrar_mensagem_whatsapp), e
  * a IA pausa na conversa: um humano assumiu. Não revalida a página — a tela
  * recebe a mensagem pelo Realtime. */
-export async function responderWhatsapp(contatoId: string, conteudo: string): Promise<{ ok: true; id: string } | { ok: false; erro: string }> {
+export async function responderWhatsapp(contatoId: string, conteudo: string): Promise<{ ok: true; id: string; conteudo: string } | { ok: false; erro: string }> {
   const { loja, supabase } = await contexto();
-  const texto = conteudo.trim().slice(0, 4000);
-  if (!texto) return falha('Mensagem vazia.');
+  if (typeof conteudo !== 'string' || !conteudo.trim() || conteudo.length > 4000) return falha('Informe uma mensagem de até 4.000 caracteres.');
 
   const [{ data: contato }, { data: conexao }] = await Promise.all([
-    supabase.from('contatos').select('telefone').eq('id', contatoId).maybeSingle(),
+    supabase.from('contatos').select('telefone, responsavel').eq('loja_id', loja.id).eq('id', contatoId).maybeSingle(),
     supabase.from('conexoes').select('status').maybeSingle(),
   ]);
   if (!contato) return falha('Contato não encontrado.');
   if (!contato.telefone) return falha('Este contato não tem WhatsApp cadastrado.');
+  const { data: equipe, error: erroEquipe } = await supabase.from('registros').select('id').eq('loja_id', loja.id).eq('colecao', 'equipe').eq('titulo', contato.responsavel).limit(1);
+  if (erroEquipe || !equipe?.length || !nomeAssinatura(contato.responsavel)) return falha('Selecione um responsável cadastrado em Equipes antes de enviar.');
+  const texto = assinarMensagem(contato.responsavel, conteudo);
   if (conexao?.status !== 'conectado') return falha('Conecte o WhatsApp da loja em Conexões para responder.');
 
   const { data: linha, error } = await supabase.from('mensagens')
@@ -195,7 +210,7 @@ export async function responderWhatsapp(contatoId: string, conteudo: string): Pr
     envio.dados.id ? supabase.from('mensagens').update({ external_message_id: envio.dados.id }).eq('id', linha.id).is('external_message_id', null) : null,
     supabase.from('contatos').update({ ia_pausada: true }).eq('id', contatoId).eq('ia_pausada', false),
   ]);
-  return { ok: true, id: linha.id };
+  return { ok: true, id: linha.id, conteudo: texto };
 }
 
 /** Pausa a IA numa conversa, ou devolve a conversa para ela. */

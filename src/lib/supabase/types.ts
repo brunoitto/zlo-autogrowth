@@ -39,6 +39,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      atendimento_zlo_equipe: {
+        Row: { id: string; nome: string; ativo: boolean; criado_em: string }
+        Insert: { id?: string; nome: string; ativo?: boolean; criado_em?: string }
+        Update: { nome?: string; ativo?: boolean }
+        Relationships: []
+      }
+      atendimento_zlo_conversas: {
+        Row: { lead_id: string; telefone: string; criada_em: string }
+        Insert: { lead_id: string; telefone: string; criada_em?: string }
+        Update: { telefone?: string }
+        Relationships: []
+      }
+      atendimento_zlo_mensagens: {
+        Row: { id: string; lead_id: string; autor: string; conteudo: string; tipo: string; status: string; external_message_id: string | null; criada_em: string }
+        Insert: { id?: string; lead_id: string; autor: string; conteudo: string; tipo?: string; status?: string; external_message_id?: string | null; criada_em?: string }
+        Update: { status?: string; external_message_id?: string | null }
+        Relationships: []
+      }
+
       ads_contas: {
         Row: { loja_id: string; conta_id: string; nome: string; moeda: string; fuso: string; meta_mensal: number | null; observacoes: string; sincronizado_em: string | null; dados_desde: string | null; dados_ate: string | null }
         Insert: { loja_id: string; conta_id: string; nome?: string; moeda?: string; fuso?: string; meta_mensal?: number | null; observacoes?: string; sincronizado_em?: string | null; dados_desde?: string | null; dados_ate?: string | null }
@@ -229,6 +248,7 @@ export type Database = {
           criado_em: string
           email: string | null
           empresa: string
+          qualificacao: Json
           estoque: string
           etapa: string
           id: string
@@ -245,6 +265,7 @@ export type Database = {
           criado_em?: string
           email?: string | null
           empresa: string
+          qualificacao?: Json
           estoque: string
           etapa?: string
           id?: string
@@ -261,6 +282,7 @@ export type Database = {
           criado_em?: string
           email?: string | null
           empresa?: string
+          qualificacao?: Json
           estoque?: string
           etapa?: string
           id?: string
@@ -811,6 +833,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      registrar_mensagem_comercial_zlo: {
+        Args: { p_telefone: string; p_external_id: string; p_conteudo: string; p_push_name: string; p_from_me: boolean; p_tipo: string }
+        Returns: undefined
+      }
+
       admin_ads_salvar_conta: { Args: { p_loja: string; p_conta: string; p_meta: number | null; p_observacoes: string }; Returns: undefined }
       ads_gravar_sincronizacao: { Args: { p_loja: string; p_conta: string; p_nome: string; p_moeda: string; p_fuso: string; p_desde: string; p_ate: string; p_linhas: Json }; Returns: undefined }
       ads_relatorio: { Args: { p_loja: string; p_desde: string; p_ate: string }; Returns: Json }
@@ -851,6 +878,36 @@ export type Database = {
         Returns: undefined
       }
       admin_loja: { Args: { p_loja: string }; Returns: Json }
+      admin_excluir_modelo: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      admin_fin_excluir: {
+        Args: { p_id: string; p_serie?: boolean }
+        Returns: undefined
+      }
+      admin_fin_lancamentos: {
+        Args: { p_ate: string; p_de: string }
+        Returns: {
+          autor: string; categoria: string; cliente: string; criado_em: string; descricao: string; id: string; loja_id: string | null
+          loja_nome: string; natureza: string; pago_em: string | null; serie_id: string | null; valor: number; vencimento: string
+        }[]
+      }
+      admin_fin_lojas: {
+        Args: never
+        Returns: { id: string; nome: string }[]
+      }
+      admin_fin_pagar: {
+        Args: { p_id: string; p_pago_em: string | null }
+        Returns: undefined
+      }
+      admin_fin_salvar: {
+        Args: {
+          p_categoria: string; p_cliente: string; p_descricao: string; p_id: string | null; p_loja: string | null
+          p_meses?: number; p_natureza: string; p_pago_em: string | null; p_valor: number; p_vencimento: string
+        }
+        Returns: string
+      }
       admin_lojas: {
         Args: { p_desde: string }
         Returns: {

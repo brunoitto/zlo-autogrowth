@@ -12,6 +12,9 @@ if (typeof window !== 'undefined') {
  * api-instances.md). Elas diferem da Evolution API v2 em Node — lá o nome da
  * instância vai no caminho; aqui a instância é identificada pelo token no
  * header. Se a sua versão divergir, é este objeto que muda. */
+/** Namespace reservado, distinto dos UUIDs de lojas. */
+export const INSTANCIA_COMERCIAL_ZLO = 'comercial-zlo';
+
 const rotas = {
   criar: '/instance/create',
   conectar: '/instance/connect',

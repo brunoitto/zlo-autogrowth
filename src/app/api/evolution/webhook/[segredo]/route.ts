@@ -1,7 +1,7 @@
 import { NextResponse, after, type NextRequest } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
 import { clienteServico } from '@/lib/supabase/servico';
-import { ehConversaIndividual, numeroDoJid } from '@/lib/evolution';
+import { ehConversaIndividual, numeroDoJid, nomeDaInstancia, INSTANCIA_COMERCIAL_ZLO } from '@/lib/evolution';
 import { processarMensagemPendente } from '@/lib/atendimento';
 import { responderAssistente } from '@/lib/assistente';
 
@@ -132,6 +132,18 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   // Número que o dono autorizou em "Assistente no WhatsApp": não é cliente,
   // a conversa vai para a assistente da loja e fica fora do Atendimento.
   const telefone = numeroDoJid(evento.jid);
+  if (evento.instancia === nomeDaInstancia(INSTANCIA_COMERCIAL_ZLO)) {
+    const { error } = await supabase.rpc('registrar_mensagem_comercial_zlo', {
+      p_telefone: telefone, p_external_id: evento.id, p_conteudo: lida.texto,
+      p_push_name: evento.pushName, p_from_me: evento.fromMe, p_tipo: lida.tipo,
+    });
+    if (error) {
+      console.error('Webhook comercial ZLO: falha ao registrar mensagem —', error.message);
+      return NextResponse.json({ ok: false }, { status: 500 });
+    }
+    return ignorado();
+  }
+
   const { data: autorizados, error: erroAutorizado } = await supabase.rpc('numero_do_assistente', { p_instancia: evento.instancia, p_telefone: telefone });
   // Falha aqui não derruba o atendimento: a mensagem segue como de cliente.
   if (erroAutorizado) console.error('Webhook Evolution: falha ao consultar números da assistente —', erroAutorizado.message);

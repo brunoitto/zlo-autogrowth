@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useTransition, type FormEvent } from 'react';
-import { Bot, Check, Loader2, Lock, Plus, ShieldCheck, Store, Unlock } from 'lucide-react';
-import { definirLoja, salvarAgenteAdmin, salvarModelo, type AgenteForm } from '@/lib/acoes/admin';
+import { Bot, Check, Loader2, Lock, Plus, ShieldCheck, Store, Trash2, Unlock } from 'lucide-react';
+import { definirLoja, excluirModelo, salvarAgenteAdmin, salvarModelo, type AgenteForm } from '@/lib/acoes/admin';
 import type { Resultado } from '@/lib/acoes/workspace';
 import type { AgenteAdmin, ModeloIA } from '@/lib/admin';
 import { catalogoModelos } from '@/lib/modelos';
@@ -108,7 +108,7 @@ export function FormLoja({ lojaId, ativa, observacoes, modeloAssistente, modelos
   </form>;
 }
 
-export function FormModelo({ modelo }: { modelo?: ModeloIA }) {
+export function FormModelo({ modelo, podeExcluir = false }: { modelo?: ModeloIA; podeExcluir?: boolean }) {
   const [m, setM] = useState({ id: modelo?.id ?? '', nome: modelo?.nome ?? '', entrada: modelo?.preco_entrada ?? 0, saida: modelo?.preco_saida ?? 0, ativo: modelo?.ativo ?? true });
   const { pendente, retorno, enviar } = useEnvio();
 
@@ -116,6 +116,11 @@ export function FormModelo({ modelo }: { modelo?: ModeloIA }) {
     e.preventDefault();
     enviar(() => salvarModelo(m.id, m.nome, m.entrada, m.saida, m.ativo), modelo ? 'Preço atualizado.' : 'Modelo adicionado.',
       modelo ? undefined : () => setM({ id: '', nome: '', entrada: 0, saida: 0, ativo: true }));
+  }
+
+  function remover() {
+    if (!modelo || !confirm(`Remover o modelo “${modelo.nome}”? O histórico de gasto continua registrado.`)) return;
+    enviar(() => excluirModelo(modelo.id), 'Modelo removido.');
   }
 
   function preencher(id: string) {
@@ -134,6 +139,7 @@ export function FormModelo({ modelo }: { modelo?: ModeloIA }) {
     <label><span>Saída US$/mi</span><input type="number" min={0} step="0.0001" required value={m.saida} onChange={e => setM({ ...m, saida: Number(e.target.value) })}/></label>
     <label className="adm-inline"><input type="checkbox" checked={m.ativo} onChange={e => setM({ ...m, ativo: e.target.checked })}/> Disponível</label>
     <button type="submit" className={`ws-button ${modelo ? 'secondary' : ''}`} disabled={pendente}>{pendente ? <Loader2 size={15} className="ws-girando"/> : modelo ? <Check size={15}/> : <Plus size={15}/>} {modelo ? 'Salvar' : 'Adicionar'}</button>
+    {modelo && podeExcluir && <button type="button" className="ws-icon adm-remover" aria-label={`Remover ${modelo.nome}`} title="Remover modelo" disabled={pendente} onClick={remover}><Trash2 size={16}/></button>}
     {retorno && <p className={retorno.ok ? 'adm-ok' : 'ws-erro'} role={retorno.ok ? 'status' : 'alert'}>{retorno.texto}</p>}
   </form>;
 }

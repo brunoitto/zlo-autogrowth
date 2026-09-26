@@ -4,6 +4,7 @@ import { clienteServidor } from './supabase/server';
 import type { Database } from './supabase/types';
 import { ehEtapa, type LeadCrm } from './crm';
 import { paraArquivo, paraEntrevista } from './conhecimento';
+import { limitesDoMes, type Lancamento } from './financeiro';
 
 export type LojaAdmin = Database['public']['Functions']['admin_lojas']['Returns'][number];
 export type UsoDiario = Database['public']['Functions']['admin_uso_diario']['Returns'][number];
@@ -149,6 +150,28 @@ export async function carregarModelos() {
   const { data, error } = await supabase.rpc('admin_modelos');
   falhou(error, 'modelos');
   return (data ?? []).map(m => ({ ...m, preco_entrada: Number(m.preco_entrada), preco_saida: Number(m.preco_saida) }));
+}
+
+/** Financeiro é só do big_boss: os outros papéis recebem 404, como quem não é admin. */
+export async function exigirBigBoss() {
+  const sessao = await exigirAdmin();
+  if (sessao.papel !== 'big_boss') notFound();
+  return sessao;
+}
+
+export async function carregarFinanceiro(mes: string) {
+  const { supabase } = await exigirBigBoss();
+  const { de, ate } = limitesDoMes(mes);
+  const [lancamentos, lojas] = await Promise.all([
+    supabase.rpc('admin_fin_lancamentos', { p_de: de, p_ate: ate }),
+    supabase.rpc('admin_fin_lojas'),
+  ]);
+  falhou(lancamentos.error, 'o financeiro');
+  falhou(lojas.error, 'as lojas do financeiro');
+  return {
+    lancamentos: (lancamentos.data ?? []).map((l): Lancamento => ({ ...l, natureza: l.natureza === 'saida' ? 'saida' : 'entrada', valor: Number(l.valor) })),
+    lojas: lojas.data ?? [],
+  };
 }
 
 export async function carregarCrm(): Promise<LeadCrm[]> {

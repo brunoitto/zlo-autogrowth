@@ -87,6 +87,20 @@ export async function salvarModelo(id: string, nome: string, entrada: number, sa
   return ok;
 }
 
+/** Modelo em uso ou padrão o banco recusa; a mensagem diz o que fazer. */
+export async function excluirModelo(id: string): Promise<Resultado> {
+  const { supabase, papel } = await exigirAdmin();
+  if (!adminCompleto(papel)) return falha('Somente o administrador completo remove modelos.');
+  const chave = texto(id, 100);
+
+  const { error } = await supabase.rpc('admin_excluir_modelo', { p_id: chave });
+  if (error?.hint === 'modelo_em_uso') return falha(`${error.message} Troque o modelo desses clientes antes de remover, ou desmarque “Disponível”.`);
+  if (error?.hint === 'modelo_padrao') return falha(`${error.message} Desmarque “Disponível” em vez de remover.`);
+  if (error) return falhaDoBanco(error, 'remover o modelo');
+  revalidatePath('/admin', 'layout');
+  return ok;
+}
+
 const STATUS_SOLICITACAO = ['aberta', 'em_andamento', 'concluida', 'cancelada'];
 
 export async function atualizarSolicitacao(id: string, status: string, resposta: string): Promise<Resultado> {
